@@ -490,12 +490,49 @@ const oTemizle=()=>{oDur.forEach(s=>s&&s());oDur=[];clearInterval(oSay);perdeKap
 const oEkran=(...k)=>{screen(...k);const h=box&&box.querySelector('h2');if(h)h.textContent='🀄 101 Okey'};
 const oKapat=()=>E('button','Vazgeç',BTN,()=>{oTemizle();close()});
 const oKod=()=>String(10000+Math.floor(Math.random()*90000));
+const OKM_CSS=`#okm{position:fixed;inset:0;overflow:auto;box-sizing:border-box;padding:calc(14px + env(safe-area-inset-top,0px)) 18px calc(24px + env(safe-area-inset-bottom,0px));background:radial-gradient(120% 70% at 50% 18%,#17805a,#0a4a35 45%,#041c16);font:15px/1.35 system-ui,Roboto,sans-serif;color:#fff;text-align:center}
+#okm *{box-sizing:border-box}#okm .in{max-width:420px;margin:0 auto}
+#okm button{display:block;width:100%;margin:0;padding:0;border:0;border-radius:20px;color:#fff;font:800 17px system-ui,Roboto,sans-serif;text-align:center;cursor:pointer;animation:none;transition:transform .1s}
+#okm button:active{transform:translateY(3px) scale(.99)}#okm button:focus-visible,#okm input:focus-visible{outline:3px solid #fff}
+#okm svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#okm .back{width:42px;height:42px;border-radius:50%;background:#0006;border:1px solid #f4cf7266;box-shadow:none;display:grid;place-items:center}#okm .back svg{width:22px;height:22px}
+#okm .logo{display:flex;justify-content:center;gap:5px;margin:4px 0 0}
+#okm .logo i{width:62px;height:84px;border-radius:11px;display:grid;place-items:center;font:900 46px Arial,sans-serif;font-style:normal;background:linear-gradient(165deg,#fffef6,#f4e8c0 60%,#dcc88f);box-shadow:inset 0 2px 1px #fff,0 6px 0 #a68d52,0 14px 20px #0009}
+#okm .logo i:nth-child(1){color:#c4161c;transform:rotate(-10deg) translateY(6px)}#okm .logo i:nth-child(2){color:#141414}#okm .logo i:nth-child(3){color:#0a6fc2;transform:rotate(10deg) translateY(6px)}
+#okm .name{margin:18px 0 0;font:900 38px/1 Georgia,serif;letter-spacing:9px;padding-left:9px;color:#ffd76a;text-shadow:0 3px 0 #7a4d0a,0 8px 18px #000a}
+#okm .sub{margin:8px 0 22px;color:#cfe9dc}
+#okm .quick{display:flex;align-items:center;gap:14px;padding:18px 20px;text-align:left;color:#3a2300;background:linear-gradient(180deg,#ffeaa0,#f7b92c 55%,#dc8f0c);box-shadow:inset 0 2px 0 #fff8,0 6px 0 #8c5604,0 14px 24px #0008}
+#okm .quick svg{width:40px;height:40px;fill:currentColor;stroke:none}#okm .quick b{display:block;font-size:23px}#okm .quick small{display:block;font-size:13px;font-weight:700}
+#okm .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0}
+#okm .card{display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 8px;border:1.5px solid #f4cf72aa;box-shadow:inset 0 1px 0 #fff3,0 5px 0 #0007,0 10px 18px #0006}
+#okm .card svg{color:#ffd76a}#okm .card small{font-size:12px;font-weight:500;opacity:.85}
+#okm .red{background:linear-gradient(165deg,#a3242b,#4f0b12)}#okm .blue{background:linear-gradient(165deg,#1d55a5,#0a2150)}
+#okm .join{padding:14px;border-radius:22px;background:#0007;border:1px solid #ffffff22}
+#okm .join label{display:block;margin:0 0 9px;font-weight:700;color:#cfe9dc}
+#okm .row{display:flex;gap:10px}
+#okm input{flex:1;min-width:0;width:auto;margin:0;padding:12px;border-radius:14px;border:2px solid #f4cf7288;background:#03140f;color:#fff;box-shadow:inset 0 3px 8px #000a;font:800 22px system-ui;letter-spacing:8px;text-align:center}
+#okm input::placeholder{color:#ffffff4d}
+#okm .row button{width:104px;border-radius:14px;background:linear-gradient(180deg,#2fc57f,#12804f);box-shadow:0 4px 0 #0a4a2e}
+#okm .msg{min-height:20px;margin:10px 0 0;color:#ffd0d0;font-weight:700}`;
+const OKM_IC={bolt:'M13 2L4 14h7l-1 8 9-12h-7z',plus:'M12 5v14M5 12h14',bot:'M5 8h14v11H5zM12 8V4M9 13h.01M15 13h.01M9 16h6M2 12v4M22 12v4',back:'M15 5l-7 7 7 7'};
+const oIkon=k=>{const s=E('span');s.style.display='contents';s.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+OKM_IC[k]+'"/></svg>';return s};
 function oMenu(tek){oTemizle();clean();
- const inp=E('input','',BTN+';text-align:center');inp.placeholder='Oda kodu';inp.inputMode='numeric';inp.maxLength=5;const msg=E('p','','color:#ff9a9a');
- const ile=fn=>async()=>{try{const f=await fb();if(!f.uid())return msg.textContent='Önce hesabınla giriş yap.';await fn(f)}catch(e){fail(e)}};
- oEkran(E('button','⚡ Hızlı oyna',BTN,ile(async f=>modSec(k=>oHizli(f,k).catch(fail)))),E('button','Oda kur',BTN,ile(async f=>modSec(k=>oKur(f,false,k).catch(fail)))),inp,
-  E('button','Odaya katıl',BTN,ile(async f=>{const k=inp.value.trim();if(!/^\d{5}$/.test(k))return msg.textContent='5 haneli kodu yaz.';if(!await oKatil(f,k))msg.textContent='Oda bulunamadı, dolu ya da oyun başlamış.'})),
-  msg,E('button','Bilgisayara karşı tek oyna',BTN,()=>{close();tek()}),oKapat())}
+ const D=(t,c,...k)=>{const e=E(t);if(c)e.className=c;e.append(...k);return e};
+ const dugme=(c,fn,...k)=>{const b=D('button',c,...k);b.onclick=fn;return b};
+ const msg=D('p','msg');msg.setAttribute('role','status');
+ const inp=E('input');inp.id='okkod';inp.placeholder='00000';inp.inputMode='numeric';inp.maxLength=5;
+ const ile=fn=>async()=>{msg.textContent='';try{const f=await fb();if(!f.uid())return msg.textContent='Önce hesabınla giriş yap.';await fn(f)}catch(e){fail(e)}};
+ const katil=ile(async f=>{const k=inp.value.trim();if(!/^\d{5}$/.test(k))return msg.textContent='5 haneli kodu yaz.';if(!await oKatil(f,k))msg.textContent='Oda bulunamadı, dolu ya da oyun başlamış.'});
+ inp.onkeydown=e=>{if(e.key==='Enter')katil()};
+ const etiket=D('label','','Arkadaşının oda kodu');etiket.htmlFor='okkod';
+ const geri=dugme('back',()=>{oTemizle();close()},oIkon('back'));geri.setAttribute('aria-label','Geri dön');
+ const kok=D('div','',E('style',OKM_CSS),D('div','in',geri,
+  D('div','logo',D('i','','1'),D('i','','0'),D('i','','1')),D('div','name','OKEY'),D('p','sub','Masanı seç, taşları diz'),
+  dugme('quick',ile(async f=>modSec(k=>oHizli(f,k).catch(fail))),oIkon('bolt'),D('span','',D('b','','Hızlı oyna'),D('small','','Rakip bul, hemen masaya otur'))),
+  D('div','two',dugme('card red',ile(async f=>modSec(k=>oKur(f,false,k).catch(fail))),oIkon('plus'),'Oda kur',D('small','','Arkadaşlarını çağır')),
+   dugme('card blue',()=>{close();tek()},oIkon('bot'),'Tek oyna',D('small','','Bilgisayara karşı'))),
+  D('div','join',etiket,D('div','row',inp,dugme('',katil,'Katıl')),msg)));
+ kok.id='okm';oEkran(kok)}
 async function oKur(f,hizli,katla){const k=oKod();await f.set('okey/'+k,{host:f.uid(),p:{0:{uid:f.uid(),name:st.n}},at:f.now(),katla});if(hizli)await f.set('okeyq',{code:k,at:f.now(),katla});oBekle(f,k,0,hizli)}
 async function oKatil(f,k,hizli){const r=await f.get('okey/'+k);if(!r||r.s||!r.p)return false;
  for(const i of [1,2,3]){if(r.p[i])continue;try{await f.set(`okey/${k}/p/${i}`,{uid:f.uid(),name:st.n})}catch(e){continue}oBekle(f,k,i,hizli);return true}return false}
