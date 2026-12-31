@@ -51,7 +51,7 @@ async function join(f,code,msg){
  if(!/^\d{5}$/.test(code))return msg.textContent='5 haneli kodu yaz.';
  const r=await f.get('rooms/'+code);
  if(!r)return msg.textContent='Böyle bir oda yok.';
- if(r.guest||r.host===f.uid())return msg.textContent='Bu odaya katılamazsın.';
+ if(!r.qs||r.guest||r.host===f.uid())return msg.textContent='Bu odaya katılamazsın.';
  await f.set(`rooms/${code}/guest`,f.uid());
  await f.set(`rooms/${code}/guestName`,st.n);
  await f.set(`rooms/${code}/start`,f.now()+4000);
@@ -107,27 +107,30 @@ if(me==='misafir')cik();
 else if(me&&navigator.onLine){const k=me;fb().then(f=>{if(me===k&&f.email()!==mail(k))cik()}).catch(()=>{})}
 const fab=E('button','⚔️ Düello','position:fixed;right:12px;bottom:90px;z-index:1400;padding:12px 16px;border:0;border-radius:30px;background:#ffd76a;color:#111;font:800 15px system-ui;display:none',()=>menu().catch(fail));
 document.body.append(fab);
-setInterval(()=>fab.style.display=me&&me!=='misafir'?'block':'none',500);
+/* düello yalnızca giriş yapıldıktan ve açılış ekranı kapandıktan sonra, ana sayfada görünür */
+setInterval(()=>fab.style.display=me&&me!=='misafir'&&tab==='ana'&&!document.querySelector('.splash')?'block':'none',300);
 /* gerçek arkadaşlar ve sohbet */
 let pane,subs=[];
 const drop=()=>{subs.forEach(s=>s&&s());subs=[]};
 const shut=()=>{drop();pane&&pane.remove();pane=null};
-function page(title,...kids){if(!pane){pane=E('div','','position:fixed;inset:0;z-index:1500;overflow:auto;background:#030612;color:#fff;padding:20px;font:16px system-ui');document.body.append(pane)}
- pane.replaceChildren(E('h2',title,'color:#ffd76a;-webkit-text-fill-color:#ffd76a;text-align:center'),...kids)}
-const bad=e=>{console.error(e);page('Hata',E('p','Bağlantı kurulamadı. İnterneti ve veritabanı kurallarını kontrol et.'),E('button','Kapat',BTN,shut))};
+const icinde=()=>(tab==='sohbet'||tab==='arkadas')&&me&&me!=='misafir';
+function page(title,...kids){if(!pane)return;
+ pane.replaceChildren(E('h2',title,'text-align:center'),...kids)}
+const bad=e=>{console.error(e);page('Hata',E('p','Bağlantı kurulamadı. İnterneti ve veritabanı kurallarını kontrol et.'),E('button','Tekrar dene',BTN,()=>social().catch(bad)))};
 const key=n=>mail(n.toLocaleLowerCase('tr')).split('@')[0];
 async function social(){
  drop();page('💬 Arkadaşlar',E('p','Bağlanıyor…'));
- const f=await fb(),id=f.uid();
- if(!id)return page('💬 Arkadaşlar',E('p','Önce hesabınla giriş yap.'),E('button','Kapat',BTN,shut));
- const inp=E('input','',BTN),msg=E('p','','color:#ffd76a'),reqs=E('div'),list=E('div');inp.placeholder='Arkadaşının kullanıcı adı';inp.maxLength=12;
+ const benim=pane,f=await fb(),id=f.uid();
+ if(!pane||pane!==benim)return;
+ if(!id)return page('💬 Arkadaşlar',E('p','Önce hesabınla giriş yap.'));
+ const inp=E('input','',BTN),msg=E('p'),reqs=E('div'),list=E('div');inp.placeholder='Arkadaşının kullanıcı adı';inp.maxLength=12;
  const add=async()=>{const n=inp.value.trim();if(!n)return;
   const to=await f.get('names/'+key(n));
   if(!to)return msg.textContent='Böyle bir kullanıcı yok. Uygulamayı güncel haliyle bir kez açmış olmalı.';
   if(to===id)return msg.textContent='Bu sensin.';
   if(await f.get(`friends/${id}/${to}`))return msg.textContent='Zaten arkadaşsınız.';
   await f.set(`requests/${to}/${id}`,st.n);msg.textContent='İstek gönderildi.';inp.value=''};
- page('💬 Arkadaşlar',inp,E('button','Arkadaş ekle',BTN,()=>add().catch(bad)),msg,reqs,list,E('button','Kapat',BTN,shut));
+ page('💬 Arkadaşlar',inp,E('button','Arkadaş ekle',BTN,()=>add().catch(bad)),msg,reqs,list);
  subs.push(f.on('requests/'+id,async r=>{const out=[];
   for(const[from,n]of Object.entries(r||{})){
    if(!n||await f.get('names/'+key(n))!==from)continue;
@@ -138,7 +141,7 @@ async function social(){
   list.replaceChildren(E('h3','Arkadaşların'),...(a.length?a.map(([o,n])=>E('button',n,BTN,()=>chat(f,o,n))):[E('p','Henüz arkadaşın yok.')]))}));
 }
 function chat(f,o,n){
- drop();const id=f.uid(),pair=[id,o].sort().join('_'),box2=E('div','','min-height:40vh;max-height:55vh;overflow:auto'),inp=E('input','',BTN),msg=E('p','','color:#ff9a9a');
+ drop();const id=f.uid(),pair=[id,o].sort().join('_'),box2=E('div','','height:42vh;overflow:auto'),inp=E('input','',BTN),msg=E('p','','color:#ff9a9a');
  inp.placeholder='Mesaj yaz';inp.maxLength=300;
  const send=async()=>{const t=inp.value.trim();if(!t)return;inp.value='';
   try{await f.set(`chats/${pair}/${Math.floor(f.now())}-${Math.floor(Math.random()*1e6)}`,{from:id,to:o,text:t});msg.textContent=''}
@@ -147,9 +150,73 @@ function chat(f,o,n){
  page(n,box2,inp,E('button','Gönder',BTN,send),msg,E('button','← Geri',BTN,()=>social().catch(bad)),
   E('button','Arkadaşlıktan çıkar',BTN,async()=>{try{await f.set(`friends/${id}/${o}`,null);await f.set(`friends/${o}/${id}`,null);await social()}catch(e){bad(e)}}));
  subs.push(f.on('chats/'+pair,r=>{box2.replaceChildren(...Object.keys(r||{}).sort().slice(-60).map(k=>{const m=r[k],mine=m.from===id;
-  return E('div',m.text,`margin:6px 0;padding:10px 14px;border-radius:14px;width:fit-content;max-width:80%;overflow-wrap:anywhere;${mine?'margin-left:auto;background:#2b4bd8':'background:#1b2450'}`)}));box2.scrollTop=1e9}));
+  return E('div',m.text,`margin:6px 0;padding:10px 14px;border-radius:14px;width:fit-content;max-width:80%;overflow-wrap:anywhere;color:#fff;${mine?'margin-left:auto;background:#2b4bd8':'background:#4a4670'}`)}));box2.scrollTop=1e9}));
 }
-const fab2=E('button','💬 Arkadaşlar','position:fixed;right:12px;bottom:145px;z-index:1400;padding:12px 16px;border:0;border-radius:30px;background:#5aa9ff;color:#111;font:800 15px system-ui;display:none',()=>social().catch(bad));
-document.body.append(fab2);
-setInterval(()=>{fab2.style.display=me&&me!=='misafir'?'block':'none';if(!me)shut()},500);
+/* sohbet ve arkadaşlar artık alt menüdeki sekmelerin içinde */
+document.head.append(E('style','#view p:empty{display:none}'));
+const cizEski=draw;
+draw=function(){cizEski();
+ if(!icinde())return shut();
+ const yeni=!pane;
+ if(yeni)pane=E('div','','color:var(--ink);padding-bottom:90px');
+ document.getElementById('view').replaceChildren(pane);
+ if(yeni)social().catch(bad)};
+/* Vida · 2 Kişi: gerçek rakip, oda koduyla. İkisine de aynı bölüm açılır. */
+let mac=null;
+const baslik=()=>{const h=box&&box.querySelector('h2');if(h)h.textContent='🔩 Vida · 2 Kişi'};
+const goster=(...k)=>{screen(...k);baslik()};
+const bitir=()=>{if(!mac)return;clearInterval(mac.t);mac.stop&&mac.stop();mac=null};
+const pes=m=>m.f.set(`rooms/${m.kod}/ans/${m.f.uid()}/x`,0).catch(()=>{});
+vsMatch=async function(){
+ try{clean();bitir();goster(E('p','Bağlanıyor…'),exit());const f=await fb();if(!box)return;
+  if(!f.uid())return goster(E('p','Önce hesabınla giriş yap.'),exit());
+  const inp=E('input','',BTN+';text-align:center');inp.placeholder='Oda kodu';inp.inputMode='numeric';inp.maxLength=5;
+  const msg=E('p','','color:#ff9a9a');
+  goster(E('button','Oda kur',BTN,()=>vKur(f).catch(fail)),inp,E('button','Odaya katıl',BTN,()=>vKatil(f,inp.value.trim(),msg).catch(fail)),msg,exit());
+ }catch(e){fail(e)}};
+async function vKur(f){
+ const kod=String(10000+Math.floor(Math.random()*90000));
+ await f.set('rooms/'+kod,{host:f.uid(),hostName:st.n,tur:'vida',lvl:Math.floor(Math.random()*Math.min(VDN,50))});
+ goster(E('p','Arkadaşına bu kodu gönder:'),E('h1',kod,'font-size:56px;letter-spacing:8px;color:#fff;-webkit-text-fill-color:#fff'),E('p','Rakip bekleniyor…'),exit());
+ vBekle(f,kod);
+}
+async function vKatil(f,kod,msg){
+ if(!/^\d{5}$/.test(kod))return msg.textContent='5 haneli kodu yaz.';
+ const r=await f.get('rooms/'+kod);
+ if(!r||r.tur!=='vida')return msg.textContent='Böyle bir vida odası yok.';
+ if(r.guest||r.host===f.uid())return msg.textContent='Bu odaya katılamazsın.';
+ await f.set(`rooms/${kod}/guest`,f.uid());
+ await f.set(`rooms/${kod}/guestName`,st.n);
+ await f.set(`rooms/${kod}/start`,f.now()+4000);
+ vBekle(f,kod);
+}
+function vBekle(f,kod){
+ clean();let oda;
+ stops.push(f.on('rooms/'+kod,r=>{oda=r}));
+ timer=setInterval(()=>{
+  if(!oda||!oda.start)return;
+  const kalan=Math.ceil((oda.start-f.now())/1000);
+  if(kalan>0)return goster(E('h1',String(kalan),'font-size:72px;color:#fff;-webkit-text-fill-color:#fff'),E('p','Hazır ol!'));
+  const ev=oda.host===f.uid(),rakip=ev?oda.guest:oda.host,ad=ev?oda.guestName||'Rakip':oda.hostName,lvl=oda.lvl;
+  close();vBasla(f,kod,rakip,ad,lvl);
+ },200);
+}
+function vBasla(f,kod,rakip,ad,lvl){
+ vdStart(lvl);V.vs={foe:ad,done:0,total:V.plates.flatMap(P=>P.s).length};draw();
+ const m=mac={f,kod,oyun:V};
+ m.stop=f.on(`rooms/${kod}/ans/${rakip}`,a=>{
+  if(mac!==m||V!==m.oyun||V.state!=='play')return;
+  V.vs.done=Object.keys(a||{}).filter(k=>k!=='x').length;
+  if(V.vs.done>=V.vs.total){V.state='lose';V.msg=ad+' önce bitirdi!';pes(m);draw()}
+  else if(a&&a.x!==undefined){V.state='win';coins+=1000;save();V.msg=ad+' oyunu bıraktı veya delikleri doldu. +1.000 jeton';draw()}
+  else vsBar()});
+ m.t=setInterval(()=>{if(tab!=='vida'||V!==m.oyun){if(m.oyun.state==='play')pes(m);bitir()}},500);
+}
+const tikEski=vdTap;
+vdTap=function(P,q,from){const once=q.out;tikEski(P,q,from);
+ const m=mac;if(!m||V!==m.oyun||once||!q.out)return;
+ const n=V.plates.flatMap(p=>p.s).filter(x=>x.out).length;
+ m.f.set(`rooms/${m.kod}/ans/${m.f.uid()}/${n}`,1).catch(fail);
+ if(V.state==='lose')pes(m)};
+draw();
 })();
