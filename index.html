@@ -695,7 +695,9 @@ function half(){G.j50=0;G.cut=mix(G.opts.filter(o=>o!==G.q[1])).slice(0,2);draw(
 function party(){for(let k=0;k<30;k++){const p=el('span','','confetti');p.style.background=['#ffcb45','#4b63e6','#7a4ce0','#12906f'][k%4];p.style.left=Math.random()*95+'%';p.style.animationDelay=Math.random()*.8+'s';document.body.append(p);setTimeout(()=>p.remove(),3500)}}
 function end(i){clearInterval(timer);G.over=1;st.g++;if(i===0)st.w++;stat();if(i===0){coins+=ROOMS[G.r][1];save();party();G.won=1;snd(523,659,784,1047);G.msg='Kazandın! +'+ROOMS[G.r][1]+' jeton'}else G.msg=NAMES[i]+' kazandı';draw()}
 draw();
-if(document.body.append){const sp=el('div','','splash'),im=el('img','');im.src=LOGO;im.alt='';sp.append(wink(im,'sp'),el('b','Papicorn'),el('i',''));document.body.append(sp);setTimeout(()=>sp.remove&&sp.remove(),6000)}
+if(document.body.append&&document.body.attachShadow){const sp=el('div'),kok=sp.attachShadow({mode:'open'}),st_=el('style'),d=el('div','','a'),im=el('img');
+st_.textContent='.a{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(#ffffff26 3px,#0000 3.5px) 0 0/30px 30px,#5b3fd9;color:#fff;font-family:system-ui,Roboto,sans-serif;animation:o .3s 2.2s forwards}img{width:140px;height:140px;object-fit:cover;border-radius:50%;border:4px solid #e3defa}b{font-size:36px;margin-top:18px}small{font-size:14px;letter-spacing:4px;margin-top:6px;opacity:.8}@keyframes o{to{opacity:0;visibility:hidden}}';
+sp.style.cssText='position:fixed;inset:0;z-index:3000';im.src=LOGO;im.alt='';d.append(im,el('b','Papicorn'),el('small','YZB PROJECT'));kok.append(st_,d);document.body.append(sp);setTimeout(()=>sp.remove(),2500)}
 </script><style>
 .vs{position:fixed;inset:0;z-index:50;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:20px;color:#fff;text-align:center;background:#07040a}
 .vs::before,.vs::after{content:"";position:absolute;top:0;bottom:0;width:50%;pointer-events:none}
