@@ -44,7 +44,7 @@ function questions(){
 async function host(f){
  const code=String(10000+Math.floor(Math.random()*90000));
  await f.set('rooms/'+code,{host:f.uid(),hostName:st.n,qs:questions()});
- screen(E('p','Arkadaşına bu kodu gönder:'),E('h1',code,'font-size:56px;letter-spacing:8px'),E('p','Rakip bekleniyor…'),exit());
+ screen(E('p','Arkadaşına bu kodu gönder:'),E('h1',code,'font-size:56px;letter-spacing:8px;color:#fff;-webkit-text-fill-color:#fff'),E('p','Rakip bekleniyor…'),exit());
  watch(f,code);
 }
 async function join(f,code,msg){
@@ -65,7 +65,7 @@ function watch(f,code){
   const t=f.now()-room.start,i=Math.floor(t/SURE),me=f.uid(),other=me===room.host?room.guest:room.host;
   const sum=u=>Object.values((room.ans||{})[u]||{}).reduce((a,b)=>a+b,0);
   const tablo=()=>E('h3',`${st.n}: ${sum(me)}  •  ${me===room.host?room.guestName||'Rakip':room.hostName}: ${sum(other)}`);
-  if(t<0)return screen(E('h1',String(Math.ceil(-t/1000)),'font-size:72px'),E('p','Hazır ol!'));
+  if(t<0)return screen(E('h1',String(Math.ceil(-t/1000)),'font-size:72px;color:#fff;-webkit-text-fill-color:#fff'),E('p','Hazır ol!'));
   if(i>=room.qs.length){
    const a=sum(me),b=sum(other),key=a+':'+b;if(shown===key)return;shown=key;
    return screen(E('h1',a>b?'🏆 Kazandın!':a<b?'Kaybettin':'Berabere'),tablo(),E('button','Yeni düello',BTN,()=>{clean();menu().catch(fail)}),exit())}
@@ -88,6 +88,7 @@ async function sync(){
    let last=null;try{last=localStorage.getItem(key)}catch(e){}
    const mark=v=>{last=v;try{localStorage.setItem(key,v)}catch(e){}};
    if(ok!==k){
+    const nk='names/'+mail(k).split('@')[0];if(!await f.get(nk))await f.set(nk,f.uid()).catch(console.error);
     const r=await f.get('users/'+f.uid());
     if(me===k){
      /* bu telefonda gönderilmemiş ilerleme yoksa sunucudaki geçerli */
@@ -107,4 +108,48 @@ else if(me&&navigator.onLine){const k=me;fb().then(f=>{if(me===k&&f.email()!==ma
 const fab=E('button','⚔️ Düello','position:fixed;right:12px;bottom:90px;z-index:1400;padding:12px 16px;border:0;border-radius:30px;background:#ffd76a;color:#111;font:800 15px system-ui;display:none',()=>menu().catch(fail));
 document.body.append(fab);
 setInterval(()=>fab.style.display=me&&me!=='misafir'?'block':'none',500);
+/* gerçek arkadaşlar ve sohbet */
+let pane,subs=[];
+const drop=()=>{subs.forEach(s=>s&&s());subs=[]};
+const shut=()=>{drop();pane&&pane.remove();pane=null};
+function page(title,...kids){if(!pane){pane=E('div','','position:fixed;inset:0;z-index:1500;overflow:auto;background:#030612;color:#fff;padding:20px;font:16px system-ui');document.body.append(pane)}
+ pane.replaceChildren(E('h2',title,'color:#ffd76a;-webkit-text-fill-color:#ffd76a;text-align:center'),...kids)}
+const bad=e=>{console.error(e);page('Hata',E('p','Bağlantı kurulamadı. İnterneti ve veritabanı kurallarını kontrol et.'),E('button','Kapat',BTN,shut))};
+const key=n=>mail(n.toLocaleLowerCase('tr')).split('@')[0];
+async function social(){
+ drop();page('💬 Arkadaşlar',E('p','Bağlanıyor…'));
+ const f=await fb(),id=f.uid();
+ if(!id)return page('💬 Arkadaşlar',E('p','Önce hesabınla giriş yap.'),E('button','Kapat',BTN,shut));
+ const inp=E('input','',BTN),msg=E('p','','color:#ffd76a'),reqs=E('div'),list=E('div');inp.placeholder='Arkadaşının kullanıcı adı';inp.maxLength=12;
+ const add=async()=>{const n=inp.value.trim();if(!n)return;
+  const to=await f.get('names/'+key(n));
+  if(!to)return msg.textContent='Böyle bir kullanıcı yok. Uygulamayı güncel haliyle bir kez açmış olmalı.';
+  if(to===id)return msg.textContent='Bu sensin.';
+  if(await f.get(`friends/${id}/${to}`))return msg.textContent='Zaten arkadaşsınız.';
+  await f.set(`requests/${to}/${id}`,st.n);msg.textContent='İstek gönderildi.';inp.value=''};
+ page('💬 Arkadaşlar',inp,E('button','Arkadaş ekle',BTN,()=>add().catch(bad)),msg,reqs,list,E('button','Kapat',BTN,shut));
+ subs.push(f.on('requests/'+id,async r=>{const out=[];
+  for(const[from,n]of Object.entries(r||{})){
+   if(!n||await f.get('names/'+key(n))!==from)continue;
+   const del=()=>f.set(`requests/${id}/${from}`,null);
+   out.push(E('p',n+' arkadaş olmak istiyor'),E('button','Kabul et',BTN,async()=>{try{await f.set(`friends/${from}/${id}`,st.n);await f.set(`friends/${id}/${from}`,n);await del()}catch(e){bad(e)}}),E('button','Reddet',BTN,()=>del().catch(bad)))}
+  reqs.replaceChildren(...out)}));
+ subs.push(f.on('friends/'+id,r=>{const a=Object.entries(r||{}).filter(x=>x[1]);
+  list.replaceChildren(E('h3','Arkadaşların'),...(a.length?a.map(([o,n])=>E('button',n,BTN,()=>chat(f,o,n))):[E('p','Henüz arkadaşın yok.')]))}));
+}
+function chat(f,o,n){
+ drop();const id=f.uid(),pair=[id,o].sort().join('_'),box2=E('div','','min-height:40vh;max-height:55vh;overflow:auto'),inp=E('input','',BTN),msg=E('p','','color:#ff9a9a');
+ inp.placeholder='Mesaj yaz';inp.maxLength=300;
+ const send=async()=>{const t=inp.value.trim();if(!t)return;inp.value='';
+  try{await f.set(`chats/${pair}/${Math.floor(f.now())}-${Math.floor(Math.random()*1e6)}`,{from:id,to:o,text:t});msg.textContent=''}
+  catch(e){inp.value=t;msg.textContent='Gönderilemedi.'}};
+ inp.onkeydown=e=>{if(e.key==='Enter')send()};
+ page(n,box2,inp,E('button','Gönder',BTN,send),msg,E('button','← Geri',BTN,()=>social().catch(bad)),
+  E('button','Arkadaşlıktan çıkar',BTN,async()=>{try{await f.set(`friends/${id}/${o}`,null);await f.set(`friends/${o}/${id}`,null);await social()}catch(e){bad(e)}}));
+ subs.push(f.on('chats/'+pair,r=>{box2.replaceChildren(...Object.keys(r||{}).sort().slice(-60).map(k=>{const m=r[k],mine=m.from===id;
+  return E('div',m.text,`margin:6px 0;padding:10px 14px;border-radius:14px;width:fit-content;max-width:80%;overflow-wrap:anywhere;${mine?'margin-left:auto;background:#2b4bd8':'background:#1b2450'}`)}));box2.scrollTop=1e9}));
+}
+const fab2=E('button','💬 Arkadaşlar','position:fixed;right:12px;bottom:145px;z-index:1400;padding:12px 16px;border:0;border-radius:30px;background:#5aa9ff;color:#111;font:800 15px system-ui;display:none',()=>social().catch(bad));
+document.body.append(fab2);
+setInterval(()=>{fab2.style.display=me&&me!=='misafir'?'block':'none';if(!me)shut()},500);
 })();
