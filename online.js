@@ -112,45 +112,82 @@ setInterval(()=>fab.style.display=me&&me!=='misafir'&&tab==='ana'&&!document.que
 /* gerçek arkadaşlar ve sohbet */
 let pane,subs=[];
 const drop=()=>{subs.forEach(s=>s&&s());subs=[]};
-const shut=()=>{drop();pane&&pane.remove();pane=null};
+const shut=()=>{drop();sonBirak();pane&&pane.remove();pane=null};
 const icinde=()=>(tab==='sohbet'||tab==='arkadas')&&me&&me!=='misafir';
 function page(title,...kids){if(!pane)return;
  pane.replaceChildren(E('h2',title,'text-align:center'),...kids)}
 const bad=e=>{console.error(e);page('Hata',E('p','Bağlantı kurulamadı. İnterneti ve veritabanı kurallarını kontrol et.'),E('button','Tekrar dene',BTN,()=>social().catch(bad)))};
 const key=n=>mail(n.toLocaleLowerCase('tr')).split('@')[0];
+const DM_CSS=`.dm{font:15px/1.4 system-ui,Roboto,sans-serif;color:#f3f4fb;text-align:left}.dm *{box-sizing:border-box}
+.dm button{margin:0;border:0;box-shadow:none;animation:none;cursor:pointer;color:inherit;font:700 14px system-ui;background:#1b2147;border-radius:12px;padding:10px 14px}
+.dm input{margin:0;border:0;box-shadow:none;background:#171d3d;color:#fff;font:16px system-ui;border-radius:24px;padding:12px 18px;width:100%;min-width:0;text-align:left}
+.dm.list{background:#0a0e24;border-radius:22px;padding:16px}.dm h2{margin:0 0 14px;font-size:22px;color:#fff;-webkit-text-fill-color:#fff}
+.dm .add{display:flex;gap:8px}.dm .add button{background:#ffd76a;color:#201500;border-radius:24px}
+.dm .av{width:52px;height:52px;border-radius:50%;flex:none;display:grid;place-items:center;font:800 21px system-ui;color:#fff}
+.dm .satir{display:flex;align-items:center;gap:12px;width:100%;padding:9px 0;background:none;text-align:left}
+.dm .satir div{min-width:0;flex:1}.dm .satir b,.dm .satir small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.dm .satir small{color:#99a0c4;font-weight:500}
+.dm.talk{position:fixed;inset:0;z-index:1450;display:flex;flex-direction:column;background:#0a0e24}
+.dm header{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;border-bottom:1px solid #222a52}
+.dm header .av{width:38px;height:38px;font-size:16px}.dm header b{flex:1;font-size:17px}.dm header button{background:none;font-size:24px;padding:2px 10px}
+.dm .akis{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:3px}
+.dm .gun{align-self:center;color:#8a91b8;font-size:12px;margin:12px 0 6px}
+.dm .m{max-width:78%;padding:9px 13px;border-radius:19px;overflow-wrap:anywhere;background:#1d2448;align-self:flex-start}
+.dm .m.ben{align-self:flex-end;background:#ffd76a;color:#201500}.dm .m time{font-size:10px;opacity:.6;margin-left:8px;white-space:nowrap}
+.dm footer{display:flex;gap:8px;align-items:center;padding:8px 10px calc(10px + env(safe-area-inset-bottom,0px))}
+.dm footer button{width:46px;height:46px;flex:none;border-radius:50%;background:#ffd76a;color:#201500;font-size:20px;padding:0}
+.dm .uyari{color:#ff9a9a;text-align:center;margin:4px}`;
+const avatar=n=>E('span',n[0].toLocaleUpperCase('tr'),'background:hsl('+[...n].reduce((a,c)=>a+c.charCodeAt(0)*37,0)%360+' 55% 42%)');
+const sinif=(e,c)=>{e.className=c;return e};
+const saat=ms=>new Date(ms).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
+function dm(c,...k){const d=sinif(E('div'),'dm '+c);d.append(E('style',DM_CSS),...k);return d}
+let son_=[];
+const sonBirak=()=>{son_.forEach(s=>s&&s());son_=[]};
 async function social(){
- drop();page('💬 Arkadaşlar',E('p','Bağlanıyor…'));
+ drop();page('💬 Mesajlar',E('p','Bağlanıyor…'));
  const benim=pane,f=await fb(),id=f.uid();
  if(!pane||pane!==benim)return;
- if(!id)return page('💬 Arkadaşlar',E('p','Önce hesabınla giriş yap.'));
- const inp=E('input','',BTN),msg=E('p'),reqs=E('div'),list=E('div');inp.placeholder='Arkadaşının kullanıcı adı';inp.maxLength=12;
+ if(!id)return page('💬 Mesajlar',E('p','Önce hesabınla giriş yap.'));
+ const inp=E('input'),msg=E('p'),reqs=E('div'),list=E('div');inp.placeholder='Kullanıcı adıyla arkadaş ekle';inp.maxLength=12;
  const add=async()=>{const n=inp.value.trim();if(!n)return;
   const to=await f.get('names/'+key(n));
   if(!to)return msg.textContent='Böyle bir kullanıcı yok. Uygulamayı güncel haliyle bir kez açmış olmalı.';
   if(to===id)return msg.textContent='Bu sensin.';
   if(await f.get(`friends/${id}/${to}`))return msg.textContent='Zaten arkadaşsınız.';
   await f.set(`requests/${to}/${id}`,st.n);msg.textContent='İstek gönderildi.';inp.value=''};
- page('💬 Arkadaşlar',inp,E('button','Arkadaş ekle',BTN,()=>add().catch(bad)),msg,reqs,list);
+ const ekle=sinif(E('div'),'add');ekle.append(inp,E('button','Ekle','',()=>add().catch(bad)));
+ pane.replaceChildren(dm('list',E('h2','Mesajlar'),ekle,msg,reqs,list));
  subs.push(f.on('requests/'+id,async r=>{const out=[];
   for(const[from,n]of Object.entries(r||{})){
    if(!n||await f.get('names/'+key(n))!==from)continue;
    const del=()=>f.set(`requests/${id}/${from}`,null);
-   out.push(E('p',n+' arkadaş olmak istiyor'),E('button','Kabul et',BTN,async()=>{try{await f.set(`friends/${from}/${id}`,st.n);await f.set(`friends/${id}/${from}`,n);await del()}catch(e){bad(e)}}),E('button','Reddet',BTN,()=>del().catch(bad)))}
+   out.push(E('p',n+' arkadaş olmak istiyor'),E('button','Kabul et','margin-right:8px',async()=>{try{await f.set(`friends/${from}/${id}`,st.n);await f.set(`friends/${id}/${from}`,n);await del()}catch(e){bad(e)}}),E('button','Reddet','',()=>del().catch(bad)))}
   reqs.replaceChildren(...out)}));
- subs.push(f.on('friends/'+id,r=>{const a=Object.entries(r||{}).filter(x=>x[1]);
-  list.replaceChildren(E('h3','Arkadaşların'),...(a.length?a.map(([o,n])=>E('button',n,BTN,()=>chat(f,o,n))):[E('p','Henüz arkadaşın yok.')]))}));
+ subs.push(f.on('friends/'+id,r=>{const a=Object.entries(r||{}).filter(x=>x[1]);sonBirak();
+  list.replaceChildren(...(a.length?a.map(([o,n])=>{const b=sinif(E('button','','',()=>chat(f,o,n)),'satir'),t=E('div'),alt=E('small','Sohbete başla');
+   t.append(E('b',n),alt);b.append(sinif(avatar(n),'av'),t);
+   son_.push(f.son('chats/'+[id,o].sort().join('_'),1,v=>{const[k,m]=Object.entries(v||{})[0]||[];if(m)alt.textContent=(m.from===id?'Sen: ':'')+m.text+' · '+saat(+k.split('-')[0])},console.error));
+   return b}):[E('p','Henüz arkadaşın yok.')]))}));
 }
 function chat(f,o,n){
- drop();const id=f.uid(),pair=[id,o].sort().join('_'),box2=E('div','','height:42vh;overflow:auto'),inp=E('input','',BTN),msg=E('p','','color:#ff9a9a');
- inp.placeholder='Mesaj yaz';inp.maxLength=300;
- const send=async()=>{const t=inp.value.trim();if(!t)return;inp.value='';
-  try{await f.set(`chats/${pair}/${Math.floor(f.now())}-${Math.floor(Math.random()*1e6)}`,{from:id,to:o,text:t});msg.textContent=''}
-  catch(e){inp.value=t;msg.textContent='Gönderilemedi.'}};
+ drop();sonBirak();const id=f.uid(),pair=[id,o].sort().join('_'),akis=sinif(E('div'),'akis'),inp=E('input'),uyari=sinif(E('div'),'uyari'),bas=E('header'),alt=E('footer');
+ inp.placeholder='Mesaj yaz…';inp.maxLength=300;
+ const send=async()=>{const t=inp.value.trim();if(!t)return;inp.value='';inp.focus();
+  try{await f.set(`chats/${pair}/${Math.floor(f.now())}-${Math.floor(Math.random()*1e6)}`,{from:id,to:o,text:t});uyari.textContent=''}
+  catch(e){inp.value=t;uyari.textContent='Gönderilemedi.'}};
  inp.onkeydown=e=>{if(e.key==='Enter')send()};
- page(n,box2,inp,E('button','Gönder',BTN,send),msg,E('button','← Geri',BTN,()=>social().catch(bad)),
-  E('button','Arkadaşlıktan çıkar',BTN,async()=>{try{await f.set(`friends/${id}/${o}`,null);await f.set(`friends/${o}/${id}`,null);await social()}catch(e){bad(e)}}));
- subs.push(f.on('chats/'+pair,r=>{box2.replaceChildren(...Object.keys(r||{}).sort().slice(-60).map(k=>{const m=r[k],mine=m.from===id;
-  return E('div',m.text,`margin:6px 0;padding:10px 14px;border-radius:14px;width:fit-content;max-width:80%;overflow-wrap:anywhere;color:#fff;${mine?'margin-left:auto;background:#2b4bd8':'background:#4a4670'}`)}));box2.scrollTop=1e9}));
+ let emin=false;
+ const cikar=E('button','⋯','',async()=>{if(!emin){emin=true;cikar.textContent='Arkadaşlıktan çıkar?';cikar.style.fontSize='13px';return}
+  try{await f.set(`friends/${id}/${o}`,null);await f.set(`friends/${o}/${id}`,null);await social()}catch(e){bad(e)}});
+ cikar.setAttribute('aria-label','Seçenekler');
+ const geri=E('button','‹','',()=>social().catch(bad));geri.setAttribute('aria-label','Geri');
+ const yolla=E('button','➤','',send);yolla.setAttribute('aria-label','Gönder');
+ bas.append(geri,sinif(avatar(n),'av'),E('b',n),cikar);alt.append(inp,yolla);
+ pane.replaceChildren(dm('talk',bas,akis,uyari,alt));
+ subs.push(f.on('chats/'+pair,r=>{let gun='';const out=[];
+  for(const k of Object.keys(r||{}).sort().slice(-60)){const m=r[k],ms=+k.split('-')[0],g=new Date(ms).toLocaleDateString('tr-TR',{day:'numeric',month:'long'});
+   if(g!==gun){gun=g;out.push(sinif(E('div',g),'gun'))}
+   const b=sinif(E('div',m.text),'m'+(m.from===id?' ben':''));b.append(E('time',saat(ms)));out.push(b)}
+  akis.replaceChildren(...out);akis.scrollTop=1e9}));
 }
 /* sohbet ve arkadaşlar artık alt menüdeki sekmelerin içinde */
 document.head.append(E('style','#view p:empty{display:none}'));
