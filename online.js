@@ -208,17 +208,82 @@ const baslik=()=>{const h=box&&box.querySelector('h2');if(h)h.textContent='🔩 
 const goster=(...k)=>{screen(...k);baslik()};
 const bitir=()=>{if(!mac)return;clearInterval(mac.t);mac.stop&&mac.stop();mac=null};
 const pes=m=>m.f.set(`rooms/${m.kod}/ans/${m.f.uid()}/x`,0).catch(()=>{});
+const VD_CSS=`*{box-sizing:border-box;margin:0;padding:0}
+.s{position:fixed;inset:0;overflow:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 18px 24px;background:radial-gradient(110% 60% at 50% 12%,#35458f,#171d42 50%,#090c1d);color:#fff;font:15px/1.4 system-ui,Roboto,sans-serif;text-align:center}
+.i{max-width:420px;margin:auto}button{display:block;width:100%;border:0;border-radius:18px;color:#fff;font:800 18px system-ui;padding:17px;cursor:pointer}button:active{transform:translateY(3px)}
+.x{width:42px;height:42px;padding:0;border-radius:50%;background:#ffffff18;font-size:26px}
+.logo{display:flex;justify-content:center;gap:16px;margin:2px 0 18px}
+.logo i{width:66px;height:66px;border-radius:50%;position:relative;box-shadow:inset 0 3px 3px #fff8,inset 0 -5px 8px #0006,0 8px 16px #0009}
+.logo i::before,.logo i::after{content:'';position:absolute;left:15px;right:15px;top:29px;height:8px;border-radius:4px;background:#0007}.logo i::after{transform:rotate(90deg)}
+.logo i:nth-child(1){background:#ef4d5a;transform:rotate(-14deg)}.logo i:nth-child(2){background:#ffc23d;transform:translateY(-9px) rotate(20deg)}.logo i:nth-child(3){background:#2fc58a;transform:rotate(36deg)}
+h1{font-size:34px;letter-spacing:1px;text-shadow:0 4px 0 #0007}.sub{color:#b9c2ee;margin:6px 0 26px}
+.ana{background:linear-gradient(180deg,#ffdf78,#f2a51a);color:#2c1a00;font-size:21px;box-shadow:0 6px 0 #9a6200,0 14px 24px #0008}
+.join{margin-top:28px;padding:16px;border-radius:22px;background:#0006;border:1px solid #ffffff1c}label{display:block;font-weight:700;color:#b9c2ee;margin-bottom:10px}
+.row{display:flex;gap:10px}input{flex:1;min-width:0;border:2px solid #6f82d8;border-radius:14px;background:#070a19;color:#fff;font:800 22px system-ui;letter-spacing:8px;text-align:center;padding:12px}input::placeholder{color:#ffffff40}
+.row button{width:104px;background:#1f9d68;box-shadow:0 4px 0 #0d5c3c;border-radius:14px}
+.msg{min-height:22px;margin-top:10px;color:#ffb8b8;font-weight:700}
+.kod{display:flex;justify-content:center;gap:8px;margin:14px 0 22px}.kod b{width:54px;height:68px;border-radius:12px;display:grid;place-items:center;font-size:36px;background:linear-gradient(#fff,#dfe4ff);color:#171d42;box-shadow:0 5px 0 #7d86b8}
+.bekle{color:#ffd76a;font-weight:700}`;
+/* gerçek 3D logo: uygulamadaki THREE kullanılır */
+function vSahne(yedek){
+ try{
+  if(typeof varliklar==='function')varliklar();
+  const T=window.THREE;if(!T)return yedek;
+  const c=document.createElement('canvas');c.style.cssText='display:block;width:100%;height:250px;margin:-18px 0 0';c.setAttribute('aria-hidden','true');
+  const R=new T.WebGLRenderer({canvas:c,antialias:true,alpha:true});
+  const W=Math.min(420,innerWidth-36),H=250;R.setPixelRatio(Math.min(2,devicePixelRatio||1));R.setSize(W,H,false);
+  R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+  const S=new T.Scene(),K=new T.PerspectiveCamera(32,W/H,.1,60);K.position.set(0,-2.6,10.5);K.lookAt(0,0,0);
+  S.add(new T.HemisphereLight(0xdfe6ff,0x1a1c38,.75));
+  const L=new T.DirectionalLight(0xffffff,.85);L.position.set(-4,4,7);L.castShadow=true;L.shadow.mapSize.set(1024,1024);S.add(L);
+  const P=new T.PointLight(0x7f9cff,.7,20);P.position.set(5,-2,3);S.add(P);
+  const mat=(color,sh)=>new T.MeshPhongMaterial({color,shininess:sh||90,specular:0x999999});
+  const ekle=(ust,g,m,x,y,z)=>{const o=new T.Mesh(g,m);o.position.set(x||0,y||0,z||0);o.castShadow=o.receiveShadow=true;ust.add(o);return o};
+  /* yuvarlatılmış metal plaka */
+  const s=new T.Shape(),w=3.3,h=1.35,r=.6;
+  s.moveTo(-w+r,-h);s.lineTo(w-r,-h);s.quadraticCurveTo(w,-h,w,-h+r);s.lineTo(w,h-r);s.quadraticCurveTo(w,h,w-r,h);s.lineTo(-w+r,h);s.quadraticCurveTo(-w,h,-w,h-r);s.lineTo(-w,-h+r);s.quadraticCurveTo(-w,-h,-w+r,-h);
+  ekle(S,new T.ExtrudeGeometry(s,{depth:.35,bevelEnabled:true,bevelSize:.12,bevelThickness:.12,bevelSegments:5,curveSegments:24}),mat(0x8d9ad6,120),0,0,-.8);
+  for(const x of[-2.8,2.8])for(const y of[-.85,.85]){ekle(S,new T.TorusGeometry(.14,.05,12,32),mat(0xd5dcff),x,y,-.3);ekle(S,new T.CircleGeometry(.12,24),mat(0x171b35,5),x,y,-.31)}
+  /* vida: pahlı başlık, pul, dişli gövde, yıldız yuva */
+  const bas=[[0,0],[.74,0],[.8,.06],[.8,.3],[.74,.4],[.62,.46],[0,.5]].map(p=>new T.Vector2(p[0],p[1]));
+  const vidalar=[[0xf0404f,-1.9,.6],[0xffbe2e,0,1.15],[0x22c983,1.9,.7]].map(([renk,x,z],i)=>{
+   const g=new T.Group();g.position.set(x,0,z);S.add(g);const v=new T.Group();g.add(v);
+   ekle(v,new T.LatheGeometry(bas,48),mat(renk,140)).rotation.x=Math.PI/2;
+   ekle(v,new T.TorusGeometry(.8,.09,14,48),mat(0xe8ecff,160),0,0,.02);
+   for(const a of[0,Math.PI/2]){const y=ekle(v,new T.BoxGeometry(.85,.19,.08),mat(0x1a1020,10),0,0,.5);y.rotation.z=a}
+   ekle(v,new T.CylinderGeometry(.3,.3,1.2,24),mat(0xaab4d8,140),0,0,-.55).rotation.x=Math.PI/2;
+   for(let k=0;k<6;k++)ekle(v,new T.TorusGeometry(.31,.05,8,24),mat(0xdfe5ff,160),0,0,-.1-k*.17);
+   return{g,v,z,i}});
+  const bitti=new Set();let t0=null;
+  const don=t=>{if(t0===null)t0=t;else if(!c.isConnected){R.dispose();R.forceContextLoss();return}
+   const z=(t-t0)/1000,sakin=matchMedia('(prefers-reduced-motion:reduce)').matches;
+   for(const{g,v,i,z:d}of vidalar){const q=sakin?0:z*1.6+i*2.1;g.position.z=d+Math.sin(q)*.28;v.rotation.z=-q*.8;g.rotation.set(Math.sin(q*.6)*.16,Math.cos(q*.5)*.22,0)}
+   R.render(S,K);requestAnimationFrame(don)};
+  requestAnimationFrame(don);return c;
+ }catch(e){console.error(e);return yedek}}
+function vEkran(...k){
+ const E2=(t,c,...x)=>{const e=E(t);if(c)e.className=c;e.append(...x);return e};
+ const host=E('div'),kok=host.attachShadow({mode:'open'});host.style.cssText='all:initial!important;position:fixed!important;inset:0!important;z-index:2000!important;display:block!important';
+ const geri=E2('button','x','‹');geri.setAttribute('aria-label','Geri dön');geri.onclick=close;
+ kok.append(E('style',VD_CSS),E2('div','s',E2('div','i',geri,vSahne(E2('div','logo',E('i'),E('i'),E('i'))),E2('h1','','Papi Vida'),E2('p','sub','İki oyuncu, aynı bölüm. İlk bitiren kazanır.'),...k)));
+ goster(host)}
 vsMatch=async function(){
- try{clean();bitir();goster(E('p','Bağlanıyor…'),exit());const f=await fb();if(!box)return;
-  if(!f.uid())return goster(E('p','Önce hesabınla giriş yap.'),exit());
-  const inp=E('input','',BTN+';text-align:center');inp.placeholder='Oda kodu';inp.inputMode='numeric';inp.maxLength=5;
-  const msg=E('p','','color:#ff9a9a');
-  goster(E('button','Oda kur',BTN,()=>vKur(f).catch(fail)),inp,E('button','Odaya katıl',BTN,()=>vKatil(f,inp.value.trim(),msg).catch(fail)),msg,exit());
+ try{clean();bitir();vEkran(E('p','Bağlanıyor…'));const f=await fb();if(!box)return;
+  if(!f.uid())return vEkran(E('p','Önce hesabınla giriş yap.'));
+  const inp=E('input');inp.id='vk';inp.placeholder='00000';inp.inputMode='numeric';inp.maxLength=5;
+  const msg=E('p');msg.className='msg';
+  const kur=E('button','Oda kur','',()=>vKur(f).catch(fail));kur.className='ana';
+  const katil=()=>vKatil(f,inp.value.trim(),msg).catch(fail);inp.onkeydown=e=>{if(e.key==='Enter')katil()};
+  const j=E('div'),r=E('div'),l=E('label','Arkadaşının oda kodu');j.className='join';r.className='row';l.htmlFor='vk';
+  r.append(inp,E('button','Katıl','',katil));j.append(l,r,msg);
+  vEkran(kur,j);
  }catch(e){fail(e)}};
 async function vKur(f){
  const kod=String(10000+Math.floor(Math.random()*90000));
  await f.set('rooms/'+kod,{host:f.uid(),hostName:st.n,tur:'vida',lvl:Math.floor(Math.random()*Math.min(VDN,50))});
- goster(E('p','Arkadaşına bu kodu gönder:'),E('h1',kod,'font-size:56px;letter-spacing:8px;color:#fff;-webkit-text-fill-color:#fff'),E('p','Rakip bekleniyor…'),exit());
+ const k=E('div');k.className='kod';k.append(...[...kod].map(c=>E('b',c)));
+ const bk=E('p','Rakip bekleniyor…');bk.className='bekle';
+ vEkran(E('p','Arkadaşına bu kodu gönder:'),k,bk);
  vBekle(f,kod);
 }
 async function vKatil(f,kod,msg){
