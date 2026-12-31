@@ -302,66 +302,137 @@ draw=function(){cizYaris();
  if(tab!=='odalar'||!me||me==='misafir')return;
  const v=document.getElementById('view');
  v.firstElementChild.after(E('button','👥 Gerçek oyuncularla oyna',BTN,()=>yMenu()))};
-/* Papi Akış: herkesin gördüğü yazı ve küçük fotoğraf paylaşımları */
-let akis=null,akisDur=null;
-const akisKapat=()=>{akisDur&&akisDur();akisDur=null;akis=null};
-const dugme=(t,fn,css)=>E('button',t,'width:auto;padding:8px 12px;margin:4px 6px 4px 0;'+(css||''),fn);
-function kucult(dosya){return new Promise((tamam,hata)=>{const im=new Image(),u=URL.createObjectURL(dosya);
- im.onerror=hata;im.onload=()=>{let boy=720,out;do{const k=Math.min(1,boy/Math.max(im.width,im.height)),c=document.createElement('canvas');
+/* Papi Akış: eski görünüm ve düzen, gerçek veriler (video yok) */
+let F=null,benimUid=null,abone=[],gonderiler={},hikayeler={},istekler={},kisiler={},kisiBilgi={},dogru={},fotoSecili='',altyazi='',yorum={},durum='',mesgul=false,arama='';
+const sirali=o=>Object.keys(o||{}).sort().reverse().map(id=>({id,...o[id]}));
+const yeniId=()=>`${Math.floor(F.now())}-${Math.floor(Math.random()*1e6)}`;
+const gercek=x=>x&&x.uid&&x.name&&dogru[x.uid+x.name]===true&&!list('b').includes(x.name);
+const coz=h=>new TextDecoder().decode(new Uint8Array(h.match(/../g).map(b=>parseInt(b,16))));
+const hata=e=>{console.error(e);durum='İşlem yapılamadı. İnterneti ve veritabanı kurallarını kontrol et.';yenile()};
+const yap=p=>p.catch(hata);
+let bekleyen=false;
+/* veri gelince ekranı yazılan yazıyı ve imleci bozmadan yenile */
+function yenile(){if(bekleyen)return;bekleyen=true;setTimeout(()=>{bekleyen=false;if(tab!=='akis')return;
+ const a=document.activeElement,k=a&&a.dataset&&a.dataset.k,s=k&&a.selectionStart,y=window.scrollY;
+ draw();window.scrollTo(0,y);
+ if(k){const i=[...document.querySelectorAll('[data-k]')].find(i=>i.dataset.k===k);if(i){i.focus();try{i.setSelectionRange(s,s)}catch(e){}}}},30)}
+async function dogrula(o){for(const x of Object.values(o||{}).flatMap(x=>x?[x,...Object.values(x.com||{})]:[])){
+ if(!x||!x.uid||!x.name)continue;const a=x.uid+x.name;if(dogru[a]===undefined)dogru[a]=(await F.get('names/'+key(x.name)))===x.uid}}
+function kapatAkis(){abone.forEach(s=>s&&s());abone=[];F=null;benimUid=null;kisiBilgi={};gonderiler={};hikayeler={};istekler={};fotoSecili='';altyazi='';yorum={};durum=''}
+async function baglan(){
+ if(F||mesgul)return;mesgul=true;
+ try{const f=await fb();if(tab!=='akis'||!me){mesgul=false;return}
+  if(!f.uid()){durum='Önce hesabınla giriş yap.';mesgul=false;return yenile()}
+  F=f;benimUid=f.uid();
+  abone.push(f.son('posts',40,async r=>{try{await dogrula(r);if(F!==f)return;gonderiler=r||{};yenile()}catch(e){hata(e)}},hata));
+  abone.push(f.son('stories',30,async r=>{try{await dogrula(r);if(F!==f)return;hikayeler=r||{};yenile()}catch(e){hata(e)}},hata));
+  abone.push(f.on('followreq/'+benimUid,async r=>{try{const o={};for(const[u,n]of Object.entries(r||{}))if(n&&await f.get('names/'+key(n))===u)o[u]=n;if(F!==f)return;istekler=o;yenile()}catch(e){hata(e)}}));
+  abone.push(f.on('names',r=>{kisiler={};for(const[h,u]of Object.entries(r||{}))kisiler[coz(h)]=u;yenile()}));
+  bilgi(benimUid);
+ }catch(e){hata(e)}mesgul=false}
+/* bir kişinin biyografi, takipçi, takip ve istek durumu */
+function bilgi(u){
+ if(kisiBilgi[u])return kisiBilgi[u];
+ const b=kisiBilgi[u]={bio:'',fan:{},fol:{},bekliyor:false};
+ const dinle=(yol,f)=>abone.push(F.on(yol,v=>{f(v);yenile()}));
+ dinle('profiles/'+u+'/bio',v=>b.bio=v||'');dinle('followers/'+u,v=>b.fan=v||{});dinle('following/'+u,v=>b.fol=v||{});
+ if(u!==benimUid)dinle(`followreq/${u}/${benimUid}`,v=>b.bekliyor=!!v);
+ return b}
+const adi=u=>Object.keys(kisiler).find(n=>kisiler[n]===u)||'';
+const git=(w,p=null)=>{view=w;prof=p;sel=null;durum='';draw();window.scrollTo(0,0)};
+const resim=(src,c)=>{const i=el('img','',c||'media');i.src=src;i.alt='';return i};
+const gecerli=s=>typeof s==='string'&&s.startsWith('data:image/jpeg;base64,');
+function alan(yer,k,deger,max,degis){const i=el('input','','w');i.placeholder=yer;i.maxLength=max;i.value=deger;i.dataset.k=k;i.oninput=()=>degis(i.value);return i}
+function kart(x){
+ const c=el('div','','post'),h=el('div','','phead'),acts=el('div','','acts'),begeni=x.likes||{},ben=!!begeni[benimUid],kayit=list('sv').includes(x.id);
+ const begen=()=>yap(F.set(`posts/${x.id}/likes/${benimUid}`,ben?null:true));
+ h.append(el('span',x.name[0],'av'),btn(x.name,()=>git('prof',x.name),'plain'));c.append(h);
+ if(gecerli(x.img)){const m=resim(x.img);m.ondblclick=()=>{if(!ben)begen()};c.append(m)}
+ const yo=alan('Yorum ekle','y'+x.id,yorum[x.id]||'',150,v=>yorum[x.id]=v);
+ yo.onkeydown=async e=>{const t=yo.value.trim();if(e.key!=='Enter'||!t)return;yorum[x.id]='';yo.value='';
+  try{await F.set(`posts/${x.id}/com/${yeniId()}`,{uid:benimUid,name:st.n,text:t})}catch(h){yorum[x.id]=t;hata(h)}};
+ const yorumlar=sirali(x.com).reverse().filter(gercek);
+ acts.append(btn((ben?'❤️ ':'🤍 ')+Object.keys(begeni).length,begen,'plain'),btn('💬 '+yorumlar.length,()=>yo.focus(),'plain'),
+  btn('📤 Paylaş',()=>{if(navigator.share)navigator.share({text:x.name+': '+(x.text||'')}).catch(()=>{})},'plain'),
+  btn(kayit?'🔖 Kaydedildi':'🔖 Kaydet',()=>{flip('sv',x.id);draw()},'plain'));
+ c.append(acts);if(x.text)c.append(el('p',x.name+': '+x.text));
+ yorumlar.forEach(y=>{const p=el('p',y.name+': '+y.text,'mut');if(y.uid===benimUid||x.uid===benimUid)p.append(btn('×',()=>yap(F.set(`posts/${x.id}/com/${y.id}`,null)),'plain'));c.append(p)});
+ c.append(yo);
+ if(x.uid===benimUid)c.append(btn('Sil',()=>{sel=null;yap(F.set('posts/'+x.id,null))},'plain'));
+ else c.append(btn('🚩 Şikayet et',async()=>{try{await F.set('reports/'+yeniId(),{by:benimUid,post:x.id,who:x.uid});durum='Şikayetin gönderildi.';yenile()}catch(e){hata(e)}},'plain'),
+  btn('⛔ Engelle',()=>{list('b').push(x.name);stat();git('feed')},'plain'));
+ return c}
+const izgara=l=>{const g=el('div','','pgrid');l.forEach(x=>{const b=btn('',()=>{sel=x.id;draw()});b.setAttribute('aria-label',x.name+': '+(x.text||''));
+ if(gecerli(x.img))b.append(resim(x.img,'thumb'));else b.textContent=x.text;g.append(b)});if(!l.length)g.append(el('p','Henüz paylaşım yok.','mut'));return g};
+function kucult(dosya){return new Promise((tamam,olmadi)=>{const im=new Image(),u=URL.createObjectURL(dosya);
+ im.onerror=olmadi;im.onload=()=>{let boy=720,out;do{const k=Math.min(1,boy/Math.max(im.width,im.height)),c=document.createElement('canvas');
    c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);
    out=c.toDataURL('image/jpeg',.65);boy=Math.round(boy*.8)}while(out.length>150000);URL.revokeObjectURL(u);tamam(out)};im.src=u})}
-function akisKur(){
- const kok=akis=E('div','','padding-bottom:90px'),bas=E('div','','display:flex;justify-content:space-between;align-items:center');
- const yazi=E('textarea','','width:100%;box-sizing:border-box;min-height:70px;padding:12px;border-radius:14px;font:inherit');yazi.placeholder='Ne paylaşmak istersin?';yazi.maxLength=300;
- const on=E('img','','max-width:100%;border-radius:14px;display:none'),sec=E('input','','display:none'),msg=E('p'),liste=E('div','','');
- sec.type='file';sec.accept='image/*';let foto='',gonderiyor=false;const taslak={};let veri={},f;
- const uyar=e=>{console.error(e);msg.textContent='İşlem yapılamadı. İnterneti ve veritabanı kurallarını kontrol et.'};
- sec.onchange=async()=>{const x=sec.files[0];if(!x)return;try{foto=await kucult(x);on.src=foto;on.style.display='block';msg.textContent=''}catch(e){msg.textContent='Bu fotoğraf açılamadı.'}sec.value=''};
- const paylas=async()=>{const t=yazi.value.trim();if(!f||gonderiyor||(!t&&!foto))return;gonderiyor=true;msg.textContent='Gönderiliyor…';
-  try{const g={uid:f.uid(),name:st.n,text:t,at:f.now()};if(foto)g.img=foto;
-   await f.set(`posts/${Math.floor(f.now())}-${Math.floor(Math.random()*1e6)}`,g);yazi.value='';foto='';on.style.display='none';msg.textContent=''}
-  catch(e){uyar(e)}gonderiyor=false};
- bas.append(dugme('←',()=>go('ana')),E('h2','PAPİ AKIŞ'),E('span'));
- kok.append(bas,yazi,on,sec,dugme('📷 Fotoğraf',()=>sec.click()),dugme('Paylaş',()=>paylas()),msg,liste);
- const dogru={};
- function ciz(){
-  const odak=document.activeElement&&document.activeElement.dataset.gonderi,ben=f.uid(),engel=list('b');
-  const kartlar=Object.keys(veri).sort().reverse().map(id=>{const x=veri[id];
-   if(!x||!x.uid||!x.name||dogru[x.uid+x.name]!==true||engel.includes(x.name))return null;
-   const k=E('div','','background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;margin:12px 0;overflow-wrap:anywhere');
-   k.append(E('b',x.name));
-   if(x.img&&x.img.startsWith('data:image/jpeg;base64,')){const i=E('img','','display:block;width:100%;border-radius:12px;margin:8px 0');i.src=x.img;i.alt=x.name+' paylaşımı';k.append(i)}
-   if(x.text)k.append(E('p',x.text));
-   const begendi=!!(x.likes||{})[ben];
-   k.append(dugme((begendi?'❤️ ':'🤍 ')+Object.keys(x.likes||{}).length,()=>f.set(`posts/${id}/likes/${ben}`,begendi?null:true).catch(uyar)));
-   if(x.uid===ben)k.append(dugme('Sil',()=>f.set('posts/'+id,null).catch(uyar)));
-   else k.append(dugme('🚩 Şikayet et',async e=>{try{await f.set(`reports/${Math.floor(f.now())}-${ben}`,{by:ben,post:id,who:x.uid});msg.textContent='';e.target.textContent='Şikayet edildi';e.target.disabled=true}catch(h){uyar(h)}}),
-    dugme('⛔ Engelle',()=>{list('b').push(x.name);stat();ciz()}));
-   Object.keys(x.com||{}).sort().forEach(c=>{const y=x.com[c];if(!y||engel.includes(y.name)||dogru[y.uid+y.name]!==true)return;
-    const satir=E('p',y.name+': '+y.text,'margin:4px 0');if(y.uid===ben||x.uid===ben)satir.append(' ',dugme('×',()=>f.set(`posts/${id}/com/${c}`,null).catch(uyar),'padding:0 8px'));k.append(satir)});
-   const yo=E('input','','width:100%;box-sizing:border-box');yo.placeholder='Yorum ekle';yo.maxLength=150;yo.dataset.gonderi=id;yo.value=taslak[id]||'';yo.oninput=()=>taslak[id]=yo.value;
-   yo.onkeydown=async e=>{const t=yo.value.trim();if(e.key!=='Enter'||!t)return;taslak[id]='';yo.value='';
-    try{await f.set(`posts/${id}/com/${Math.floor(f.now())}-${Math.floor(Math.random()*1e6)}`,{uid:ben,name:st.n,text:t})}catch(h){taslak[id]=t;uyar(h)}};
-   k.append(yo);return k}).filter(Boolean);
-  liste.replaceChildren(...(kartlar.length?kartlar:[E('p','Henüz paylaşım yok. İlkini sen yap.')]));
-  if(odak){const i=[...liste.querySelectorAll('input')].find(i=>i.dataset.gonderi===odak);i&&i.focus()}
- }
- /* paylaşımdaki ad gerçekten o hesaba mı ait, kontrol et */
- async function dogrula(){
-  const tum=Object.values(veri).flatMap(x=>x?[x,...Object.values(x.com||{})]:[]);
-  for(const x of tum){if(!x||!x.uid||!x.name)continue;const a=x.uid+x.name;if(dogru[a]===undefined)dogru[a]=(await f.get('names/'+key(x.name)))===x.uid}
- }
- (async()=>{try{f=await fb();if(akis!==kok)return;
-  if(!f.uid()){msg.textContent='Önce hesabınla giriş yap.';return}
-  msg.textContent='';let sira=0;
-  akisDur=f.son('posts',30,async r=>{const n=++sira;veri=r||{};try{await dogrula()}catch(e){uyar(e)}if(n===sira&&akis===kok)ciz()},uyar);
- }catch(e){uyar(e)}})();
-}
+/* seçilen filtreyi fotoğrafın kendisine işle */
+function filtrele(src,fil){return new Promise(tamam=>{if(fil==='none')return tamam(src);const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.filter=fil;g.drawImage(im,0,0);let q=.65,o;do{o=c.toDataURL('image/jpeg',q);q-=.1}while(o.length>150000&&q>.2);tamam(o)};im.src=src})}
+async function gonder(hikaye){
+ if(mesgul||!F)return;const t=altyazi.trim();
+ if(hikaye?!fotoSecili:!fotoSecili&&!t){durum=hikaye?'Hikaye için fotoğraf seç.':'Bir şey yaz veya fotoğraf seç.';return draw()}
+ mesgul=true;durum='Gönderiliyor…';draw();
+ try{const g={uid:benimUid,name:st.n,at:F.now()};
+  if(fotoSecili)g.img=await filtrele(fotoSecili,filt);
+  if(!hikaye)g.text=t;
+  await F.set((hikaye?'stories/':'posts/')+yeniId(),g);fotoSecili='';altyazi='';filt='none';durum='';mesgul=false;git('feed')}
+ catch(e){mesgul=false;hata(e)}}
+function profil(add){
+ const n=view==='prof'&&prof?prof:st.n,ben=n===st.n,u=ben?benimUid:kisiler[n.toLocaleLowerCase('tr')];
+ if(!u){add(el('p','Kullanıcı bulunamadı.','mut'));return}
+ const b=bilgi(u),mine=sirali(gonderiler).filter(x=>gercek(x)&&x.uid===u),h=el('div','','phead'),stats=el('div','','g3');
+ h.append(el('span',n[0],'av'),el('h2',n));
+ [[mine.length,'gönderi'],[Object.keys(b.fan).length,'takipçi'],[Object.keys(b.fol).length,'takip']].forEach(x=>{const d=el('div','');d.append(el('b',x[0]),el('span',x[1]));stats.append(d)});add(h,stats);
+ if(ben){const i=alan('Biyografi ekle','bio',b.bio,100,()=>{});i.onchange=()=>yap(F.set(`profiles/${u}/bio`,i.value.trim()||null));
+  add(i,el('h2','Gönderiler'),izgara(mine),el('h2','Kaydedilenler'),izgara(sirali(gonderiler).filter(x=>gercek(x)&&list('sv').includes(x.id))));
+  sirali(hikayeler).filter(x=>x.uid===benimUid).forEach(x=>add(btn('Hikayemi sil',()=>yap(F.set('stories/'+x.id,null)),'w')));
+  list('b').forEach(p=>add(btn(p+': engeli kaldır',()=>{flip('b',p);draw()},'w')));return}
+ if(b.bio)add(el('p',b.bio));
+ const takipte=!!b.fan[benimUid];
+ add(btn(takipte?'Takibi bırak':b.bekliyor?'İstek gönderildi':'Takip isteği gönder',()=>{
+   if(takipte)yap(Promise.all([F.set(`followers/${u}/${benimUid}`,null),F.set(`following/${benimUid}/${u}`,null)]));
+   else yap(F.set(`followreq/${u}/${benimUid}`,st.n))},takipte?'w':'go w',b.bekliyor&&!takipte),
+  btn('Mesaj gönder',()=>go('sohbet'),'w'),izgara(mine))}
+function bildirim(add){
+ add(el('h2','Bildirimler'));let var_=false;
+ Object.entries(istekler).forEach(([u,n])=>{var_=true;const k=el('div','','card');
+  k.append(el('p',n+' seni takip etmek istiyor'),btn('Kabul et',async()=>{try{await F.set(`followers/${benimUid}/${u}`,true);await F.set(`following/${u}/${benimUid}`,true);await F.set(`followreq/${benimUid}/${u}`,null)}catch(e){hata(e)}},'go'),
+   btn('Reddet',()=>yap(F.set(`followreq/${benimUid}/${u}`,null))));add(k)});
+ Object.keys(bilgi(benimUid).fan).forEach(u=>{const n=adi(u);if(n){var_=true;add(el('p',n+' seni takip ediyor.','card'))}});
+ sirali(gonderiler).filter(x=>x.uid===benimUid).forEach(x=>{const n=Object.keys(x.likes||{}).filter(u=>u!==benimUid).length,c=sirali(x.com).filter(y=>y.uid!==benimUid&&gercek(y)).length;
+  if(n||c){var_=true;add(btn(`Gönderin: ${n} beğeni, ${c} yorum`,()=>{sel=x.id;draw()},'w'))}});
+ if(!var_)add(el('p','Henüz bildirim yok.','mut'))}
 const eskiAkis=window.social;
 window.social=function(){
  if(!me||me==='misafir')return eskiAkis();
- if(!akis)akisKur();
- document.getElementById('view').append(akis)};
+ baglan();
+ const v=$('view'),add=(...x)=>v.append(...x),old=document.querySelector('nav');if(old)old.remove();
+ const head=el('div','','row'),say=Object.keys(istekler).length;
+ head.append(btn('←',()=>go('ana'),'plain'),el('h2','PAPİ AKIŞ'),btn('🔔 '+say,()=>git('noti'),'plain'),btn('✉️',()=>go('sohbet'),'plain'));add(head);
+ if(durum)add(el('p',durum,'mid'));
+ const hepsi=sirali(gonderiler).filter(gercek),secili=sel&&hepsi.find(x=>x.id===sel);
+ if(view==='reels')view='feed';
+ if(!F)add(el('p','Bağlanıyor…','mut'));
+ else if(secili)add(btn('← Geri',()=>{sel=null;draw()}),kart(secili));
+ else if(view==='feed'){const r=el('div','','stories'),halka=(k,ad,f)=>{const o=btn('',f,'story');o.append(el('span',k,'av'),el('small',ad));r.append(o)};
+  halka('+','Hikayen',()=>git('add'));
+  sirali(hikayeler).filter(x=>gercek(x)&&gecerli(x.img)&&F.now()-x.at<864e5).forEach(x=>halka(x.name[0],x.name,()=>show({who:x.name,url:x.img})));
+  add(r,...(hepsi.length?hepsi.map(kart):[el('p','Henüz paylaşım yok. İlkini sen yap.','mut')]))}
+ else if(view==='search'){const out=el('div','');
+  const doldur=()=>{const k=arama.toLocaleLowerCase('tr'),var_=s=>s.toLocaleLowerCase('tr').includes(k);
+   out.replaceChildren(...Object.keys(kisiler).filter(n=>k&&var_(n)&&kisiler[n]!==benimUid&&!list('b').some(b=>b.toLocaleLowerCase('tr')===n)).slice(0,20).map(n=>btn('👤 '+n,()=>git('prof',n),'w')),izgara(hepsi.filter(x=>var_(x.name+' '+(x.text||'')))))};
+  const i=alan('Kişi veya açıklama ara','ara',arama,30,v=>{arama=v;doldur()});doldur();add(i,out)}
+ else if(view==='add'){const sec=el('input','','w');sec.type='file';sec.accept='image/*';
+  sec.onchange=async()=>{const x=sec.files[0];if(!x)return;try{fotoSecili=await kucult(x);durum=''}catch(e){durum='Bu fotoğraf açılamadı.'}draw()};
+  add(el('h2','Yeni paylaşım'),sec);
+  if(fotoSecili){const fs=el('div','','acts');[['Normal','none'],['Siyah beyaz','grayscale(1)'],['Sıcak','sepia(.5)'],['Canlı','saturate(1.8)']].forEach(([n,f])=>fs.append(btn(n,()=>{filt=f;draw()},filt===f?'go':'')));
+   const m=resim(fotoSecili);m.style.filter=filt;add(m,fs)}
+  add(alan('Açıklama yaz','alt',altyazi,150,v=>altyazi=v),btn('Gönderi paylaş',()=>gonder(false),'go w'),btn('Hikayene ekle',()=>gonder(true),'w'))}
+ else if(view==='noti')bildirim(add);
+ else profil(add);
+ const nav=el('nav','');[['🏠','Akış','feed'],['🔍','Keşfet','search'],['➕','Paylaş','add'],['👤','Profil','me']].forEach(x=>{const b=btn('',()=>git(x[2]),view===x[2]?'on':'');b.append(el('span',x[0]),el('span',x[1]));nav.append(b)});document.body.append(nav)};
 const cizAkis=draw;
-draw=function(){if(tab!=='akis'||!me)akisKapat();cizAkis()};
+draw=function(){if((tab!=='akis'||!me)&&(F||abone.length))kapatAkis();cizAkis()};
 })();
