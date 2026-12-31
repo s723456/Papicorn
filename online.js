@@ -607,5 +607,32 @@ function oOyun(f,k,koltuk,p,oda){close();
 const cizOkey=draw;
 draw=function(){cizOkey();const b=document.querySelector('#view .o101');
  if(!b||b.dataset.online||!me||me==='misafir')return;const tek=b.onclick;b.dataset.online=1;b.onclick=()=>oMenu(tek)};
+/* Ortak sıralama: Para Merdiveni, Çengel Bulmaca, Papi Vida */
+const LIG=[['pm','💰 Para Merdiveni',()=>st.pm||0,v=>v.toLocaleString('tr-TR')+' ödül'],['cw','📰 Çengel Bulmaca',()=>Object.keys(st.cwok||{}).length,v=>v+' bulmaca'],['vida','🔩 Papi Vida',()=>st.vd||0,v=>v+'. seviye']];
+const bitirEski=finish;
+finish=function(m,p,t){st.pm=Math.max(st.pm||0,p||0);stat();bitirEski(m,p,t)};
+const gonderilen={};
+async function puanYaz(){
+ if(!me||me==='misafir'||!navigator.onLine)return;
+ try{const f=await fb(),k=me,u=f.uid();if(!u||f.email()!==mail(k))return;
+  for(const[g,,al]of LIG){const v=al(),a=u+g;if(v>0&&gonderilen[a]!==v){await f.set(`scores/${g}/${u}`,{name:st.n,v});gonderilen[a]=v}}
+ }catch(e){console.error(e)}}
+setInterval(puanYaz,5000);
+async function lig(n){
+ const[g,ad,,yazi]=LIG[n];
+ const ciz=(...k)=>{screen(...k);const h=box&&box.querySelector('h2');if(h)h.textContent='🏆 Sıralama'};
+ const sekme=E('div','','display:flex;gap:6px');
+ LIG.forEach((x,i)=>sekme.append(E('button',x[1],BTN+';font-size:13px;padding:10px 4px'+(i===n?';background:#ffd76a;color:#111':''),()=>lig(i))));
+ ciz(sekme,E('p','Yükleniyor…'),exit());
+ try{await puanYaz();const f=await fb();
+  if(!f.uid())return ciz(E('p','Sıralama için hesabınla giriş yap.'),exit());
+  const r=await f.get('scores/'+g);if(!box)return;
+  const l=Object.entries(r||{}).sort((a,b)=>b[1].v-a[1].v).slice(0,50);
+  ciz(sekme,E('h3',ad),...(l.length?l.map(([u,x],i)=>E('p',`${['🥇','🥈','🥉'][i]||i+1+'.'} ${x.name}: ${yazi(x.v)}`,'padding:12px;border-radius:12px;text-align:left;background:'+(u===f.uid()?'#2b4bd8':'#101a44'))):[E('p','Henüz puan yok. İlk sen ol!')]),exit());
+ }catch(e){console.error(e);ciz(sekme,E('p','Sıralama alınamadı. Firebase kurallarına "scores" bölümünü ekledin mi?'),exit())}}
+const cizLig=draw;
+draw=function(){cizLig();
+ if(tab!=='ana'||!me||me==='misafir')return;
+ document.getElementById('view').append(E('button','🏆 Sıralama tablosu',BTN,()=>lig(0)))};
 draw();
 })();
