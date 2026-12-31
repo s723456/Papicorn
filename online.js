@@ -817,4 +817,29 @@ draw=function(){cizPc();
  if(tab!=='papchat')return pcKapat();
  if(!pcHost)pcAc().catch(pcHata)};
 draw();
+/* bildirimler: uygulama açıkken ya da arka planda */
+const bVar='Notification' in window&&'serviceWorker' in navigator;
+const bildir=(baslikMetni,body,tag)=>{if(!bVar||Notification.permission!=='granted')return;
+ navigator.serviceWorker.ready.then(r=>r.showNotification(baslikMetni,{body,tag,renotify:true,icon:'icon-192.png',vibrate:[150,80,150]})).catch(console.error)};
+let bKim=null,bAna=[],bSohbet=[];
+const bBirak=()=>{bAna.concat(bSohbet).forEach(s=>s&&s());bAna=[];bSohbet=[];bKim=null};
+async function bDinle(){
+ if(!me||me==='misafir'){if(bKim)bBirak();return}
+ if(!bVar||Notification.permission!=='granted'||bKim===me||!navigator.onLine)return;
+ bBirak();const k=bKim=me;
+ try{const f=await fb(),id=f.uid();if(bKim!==k)return;
+  if(!id||f.email()!==mail(k)){bKim=null;return}
+  let istekler=null;
+  bAna.push(f.on('requests/'+id,r=>{const yeni=Object.entries(r||{});
+   if(istekler)for(const[u,n]of yeni)if(!istekler.has(u))bildir('Arkadaşlık isteği',n+' arkadaş olmak istiyor','istek-'+u);
+   istekler=new Set(yeni.map(x=>x[0]))}));
+  bAna.push(f.on('friends/'+id,r=>{bSohbet.forEach(s=>s&&s());
+   bSohbet=Object.entries(r||{}).filter(x=>x[1]).map(([o,n])=>{let son;
+    return f.son('chats/'+[id,o].sort().join('_'),1,v=>{const[anahtar,m]=Object.entries(v||{})[0]||[''];
+     if(son!==undefined&&anahtar>son&&m&&m.from!==id&&(document.hidden||!talk))bildir(n,m.text,'mesaj-'+o);
+     son=anahtar},console.error)})}));
+ }catch(e){bKim=null;console.error(e)}}
+const zil=E('button','🔔 Bildirimleri aç','position:fixed;right:12px;bottom:145px;z-index:1400;padding:12px 16px;border:0;border-radius:30px;background:#5aa9ff;color:#06102b;font:800 15px system-ui;display:none',async()=>{await Notification.requestPermission();bDinle();bildir('Papicorn','Bildirimler açıldı.','deneme')});
+document.body.append(zil);
+setInterval(()=>{bDinle();zil.style.display=bVar&&Notification.permission==='default'&&me&&me!=='misafir'&&tab==='ana'&&!document.querySelector('.splash')&&!document.querySelector('#okeykat:not([style*=none])')?'block':'none'},1000);
 })();
