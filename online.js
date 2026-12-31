@@ -163,6 +163,7 @@ async function social(){
  subs.push(f.on('requests/'+id,async r=>{const out=[];
   for(const[from,n]of Object.entries(r||{})){
    if(!n||await f.get('names/'+key(n))!==from)continue;
+   if(await f.get(`blocks/${id}/${from}`).catch(()=>null))continue;
    const del=()=>f.set(`requests/${id}/${from}`,null);
    out.push(E('p',n+' arkadaş olmak istiyor'),E('button','Kabul et','margin-right:8px',async()=>{try{await f.set(`friends/${from}/${id}`,st.n);await f.set(`friends/${id}/${from}`,n);await del()}catch(e){bad(e)}}),E('button','Reddet','',()=>del().catch(bad)))}
   reqs.replaceChildren(...out)}));
@@ -769,5 +770,51 @@ addEventListener('popstate',()=>{
  else if(talk)social().catch(bad);
  else if(tab!=='ana'&&tab!=='giris')go(tab==='oyun'?'odalar':'ana');
  setTimeout(nobet,0)});
+/* PapChat: gerçek profiller. Mesajlaşma yalnızca istek kabul edilince açılır. */
+let pcHost=null;
+const pcKapat=()=>{pcHost&&pcHost.remove();pcHost=null};
+function pcCiz(...k){
+ if(!pcHost){pcHost=E('div');pcHost.attachShadow({mode:'open'});pcHost.style.cssText='all:initial!important;position:fixed!important;inset:0!important;z-index:1900!important;display:block!important';document.body.append(pcHost)}
+ const stil=E('style',`*{box-sizing:border-box}.s{position:fixed;inset:0;overflow:auto;padding:18px;background:linear-gradient(160deg,#ded0ff,#f6f2ff 45%,#ffe3d6);color:#27214d;font:15px/1.45 system-ui,Roboto,sans-serif}
+.i{max-width:440px;margin:auto}h1{font-size:26px}.c{background:#fff;border-radius:20px;padding:14px 16px;margin:12px 0;box-shadow:0 8px 22px #5b3fc426}
+button,input{font:700 15px system-ui;border:0;border-radius:16px;padding:12px 16px;margin:6px 6px 0 0;background:#eeeaff;color:#27214d}input{display:block;width:100%;background:#fff;box-shadow:inset 0 0 0 2px #d8d0ff}
+.ana{background:linear-gradient(90deg,#6c4bff,#a15cff);color:#fff}small{color:#6b668f}`);
+ const s=E('div'),i=E('div');s.className='s';i.className='i';
+ i.append(E('button','‹ Geri','',()=>go('ana')),E('h1','PapChat'),...k);s.append(i);pcHost.shadowRoot.replaceChildren(stil,s)}
+const pcHata=e=>{console.error(e);pcCiz(E('p','İşlem yapılamadı. İnterneti ve Firebase kurallarındaki PapChat bölümünü kontrol et.'))};
+const pcAna=(t,fn)=>{const b=E('button',t,'',fn);b.className='ana';return b};
+async function pcAc(){
+ pcCiz(E('p','Bağlanıyor…'));const f=await fb(),id=f.uid();
+ if(tab!=='papchat')return;
+ if(!id)return pcCiz(E('p','Önce hesabınla giriş yap.'));
+ if(st.ppRet)return pcCiz(E('p','PapChat yalnızca 18 yaş ve üzeri içindir.'));
+ const ben=await f.get('pp/'+id);
+ if(!ben)return pcKayit(f);
+ const hepsi=await f.get('pp')||{},engel=await f.get('blocks/'+id)||{},ark=await f.get('friends/'+id)||{};
+ if(tab!=='papchat')return;
+ const kartlar=Object.entries(hepsi).filter(([u])=>u!==id&&!engel[u]).slice(0,50).map(([u,p])=>{
+  const c=E('div');c.className='c';c.append(E('b',p.name+', '+p.yas),E('p',p.hakkinda||''));
+  if(ark[u])c.append(pcAna('Mesaj yaz',()=>go('sohbet')));
+  else{const b=pcAna('Tanışma isteği gönder',async()=>{try{await f.set(`requests/${u}/${id}`,st.n);b.textContent='İstek gönderildi';b.disabled=true}catch(e){pcHata(e)}});c.append(b)}
+  const sik=E('button','Şikayet et','',async()=>{try{await f.set(`reports/${Date.now()}-${id}`,{by:id,about:u,tur:'papchat'});sik.textContent='Şikayet alındı';sik.disabled=true}catch(e){pcHata(e)}});
+  c.append(sik,E('button','Engelle','',async()=>{try{await f.set(`blocks/${id}/${u}`,true);await f.set(`requests/${id}/${u}`,null);
+   await f.set(`friends/${id}/${u}`,null);await f.set(`friends/${u}/${id}`,null);pcAc().catch(pcHata)}catch(e){pcHata(e)}}));
+  return c});
+ pcCiz(E('small','Gelen istekler Arkadaşlar/Mesajlar bölümünde görünür. Adres, telefon ya da para isteyen kimseye bilgi verme.'),
+  ...(kartlar.length?kartlar:[E('p','Henüz başka üye yok.')]),
+  E('button','Profilimi PapChat’ten kaldır','',async()=>{try{await f.set('pp/'+id,null);go('ana')}catch(e){pcHata(e)}}))}
+function pcKayit(f){
+ const d=E('input'),h=E('input'),msg=E('p');d.type='date';h.placeholder='Kendinden kısaca bahset';h.maxLength=120;
+ const d_l=E('p','Doğum tarihin');
+ pcCiz(E('p','Profilin diğer PapChat üyelerine görünür: kullanıcı adın, yaşın ve yazdığın tanıtım.'),d_l,d,h,msg,pcAna('18 yaşından büyüğüm, katıl',async()=>{
+  if(!d.value)return msg.textContent='Doğum tarihini seç.';
+  const t=new Date(d.value),sinir=new Date();sinir.setFullYear(sinir.getFullYear()-18);
+  if(t>sinir){st.ppRet=1;stat();return pcAc()}
+  const yas=Math.floor((Date.now()-t)/31557600000);
+  try{await f.set('pp/'+f.uid(),{name:st.n,yas:Math.max(18,yas),hakkinda:h.value.trim()});await pcAc()}catch(e){pcHata(e)}}))}
+const cizPc=draw;
+draw=function(){cizPc();
+ if(tab!=='papchat')return pcKapat();
+ if(!pcHost)pcAc().catch(pcHata)};
 draw();
 })();
