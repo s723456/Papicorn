@@ -1,10 +1,10 @@
 /* Papicorn çevrim içi: Firebase ile giriş ve canlı düello */
 (()=>{
 const CFG={apiKey:"AIzaSyDN35_oMo7nNVWOn8zmmMtZejaq8oWa-Gg",authDomain:"papi-corn.firebaseapp.com",projectId:"papi-corn",appId:"1:512283918572:web:8ab6ece911baa3b5d425c9",databaseURL:"https://papi-corn-default-rtdb.europe-west1.firebasedatabase.app"};
-const V='https://www.gstatic.com/firebasejs/10.12.2/firebase-',SURE=12000,N=10;
+const FBURL='https://www.gstatic.com/firebasejs/10.12.2/firebase-',SURE=12000,N=10;
 let ready;
 const fb=()=>ready||(ready=window.__FB?Promise.resolve(window.__FB):(async()=>{
- const [a,au,d]=await Promise.all(['app','auth','database'].map(m=>import(V+m+'.js')));
+ const [a,au,d]=await Promise.all(['app','auth','database'].map(m=>import(FBURL+m+'.js')));
  const app=a.initializeApp(CFG),A=au.getAuth(app),D=d.getDatabase(app);let off=0;
  d.onValue(d.ref(D,'.info/serverTimeOffset'),s=>off=s.val()||0);await A.authStateReady();
  return{email:()=>A.currentUser&&A.currentUser.email,uid:()=>A.currentUser&&A.currentUser.uid,up:(e,p)=>au.createUserWithEmailAndPassword(A,e,p),in:(e,p)=>au.signInWithEmailAndPassword(A,e,p),
@@ -219,4 +219,87 @@ vdTap=function(P,q,from){const once=q.out;tikEski(P,q,from);
  m.f.set(`rooms/${m.kod}/ans/${m.f.uid()}/${n}`,1).catch(fail);
  if(V.state==='lose')pes(m)};
 draw();
+/* Yarışma odaları: 2–5 gerçek oyuncu, oda koduyla */
+const SURE_Y=20000,ARA=4000,TUR=15,YUZ=['😎','🦊','🐼','🦁','🐸'];
+const yg=(...k)=>{screen(...k);const h=box&&box.querySelector('h2');if(h)h.textContent='🚀 Gerçek oyuncularla yarış'};
+function deste(r){
+ const L=Q.filter(q=>level(q)===r+1||(r===4&&level(q)===6)),b=L.filter(q=>!q.m);
+ return mix([...b,...mix(L.filter(q=>q.m)).slice(0,Math.ceil(b.length*.4))]).slice(0,TUR).map(q=>{const o=mix(q.slice(1));return{q:q[0],o,a:o.indexOf(q[1])}})}
+async function yMenu(){
+ try{clean();yg(E('p','Bağlanıyor…'),exit());const f=await fb();if(!box)return;
+  if(!f.uid())return yg(E('p','Önce hesabınla giriş yap.'),exit());
+  const inp=E('input','',BTN+';text-align:center');inp.placeholder='Oda kodu';inp.inputMode='numeric';inp.maxLength=5;
+  const msg=E('p','','color:#ff9a9a');
+  yg(E('p','Arkadaşının koduyla katıl:'),inp,E('button','Odaya katıl',BTN,()=>yKatil(f,inp.value.trim(),msg).catch(fail)),msg,
+   E('p','Ya da yeni oda kur:'),...ROOMS.map((o,r)=>E('button',o[0]+' · ödül '+o[1]+' jeton',BTN,()=>yKur(f,r).catch(fail))),exit());
+ }catch(e){fail(e)}}
+async function yKur(f,r){
+ yg(E('p','Oda kuruluyor…'));
+ const kod=String(10000+Math.floor(Math.random()*90000));
+ await f.set('rooms/'+kod,{host:f.uid(),hostName:st.n,tur:'yaris',r,qs:deste(r)});
+ await f.set(`rooms/${kod}/p/${f.uid()}`,st.n);
+ yBekle(f,kod);
+}
+async function yKatil(f,kod,msg){
+ if(!/^\d{5}$/.test(kod))return msg.textContent='5 haneli kodu yaz.';
+ const r=await f.get('rooms/'+kod);
+ if(!r||r.tur!=='yaris')return msg.textContent='Böyle bir yarışma odası yok.';
+ if(r.start)return msg.textContent='Bu yarışma başlamış.';
+ if(Object.keys(r.p||{}).length>=5&&!(r.p||{})[f.uid()])return msg.textContent='Oda dolu.';
+ await f.set(`rooms/${kod}/p/${f.uid()}`,st.n);
+ yBekle(f,kod);
+}
+function yBekle(f,kod){
+ clean();let oda,son,bitti=false;const ben=f.uid();
+ stops.push(f.on('rooms/'+kod,r=>{oda=r}));
+ timer=setInterval(()=>{
+  if(!oda||!oda.p)return;
+  const ids=Object.keys(oda.p).sort().slice(0,5);
+  if(!ids.includes(ben)){clean();return yg(E('p','Oda dolu.'),exit())}
+  if(!oda.start){
+   const key=ids.join();if(son===key)return;son=key;
+   const bas=E('button','Başlat',BTN,()=>f.set(`rooms/${kod}/start`,f.now()+4000).catch(fail));
+   return yg(E('p','Arkadaşlarına bu kodu gönder:'),E('h1',kod,'font-size:56px;letter-spacing:8px;color:#fff;-webkit-text-fill-color:#fff'),
+    E('p',`Oyuncular (${ids.length}/5): `+ids.map(u=>oda.p[u]).join(', ')),
+    oda.host!==ben?E('p','Kurucunun başlatması bekleniyor…'):ids.length>1?bas:E('p','Başlamak için en az 2 oyuncu gerekli.'),exit());
+  }
+  const t=f.now()-oda.start;
+  if(t<0){const k='s'+Math.ceil(-t/1000);if(son===k)return;son=k;return yg(E('h1',String(Math.ceil(-t/1000)),'font-size:72px;color:#fff;-webkit-text-fill-color:#fff'),E('p','Hazır ol!'))}
+  /* puanlar her telefonda aynı veriden hesaplanır */
+  const boy=SURE_Y+ARA,pts=Object.fromEntries(ids.map(u=>[u,0]));
+  const cevap=(u,i)=>(((oda.ans||{})[u])||{})[i];
+  let i=0,asama='soru',hizli=null;
+  for(;i<oda.qs.length;i++){
+   const gecen=t-i*boy;
+   if(gecen<SURE_Y)break;
+   let en=null;ids.forEach(u=>{const v=cevap(u,i);if(v===0)pts[u]=Math.max(0,pts[u]-1);else if(v>0&&(en===null||v<cevap(en,i)))en=u});
+   if(en)pts[en]++;
+   const tepe=Math.max(...Object.values(pts));
+   const son_tur=i===oda.qs.length-1||(tepe>=5&&ids.filter(u=>pts[u]===tepe).length===1);
+   if(gecen<boy){asama='sonuc';hizli=en;break}
+   if(son_tur){asama='bitti';break}
+  }
+  if(i>=oda.qs.length)asama='bitti';
+  const tablo=()=>E('p',ids.map((u,n)=>`${YUZ[n]} ${oda.p[u]}: ${pts[u]}`).join('   '),'font-weight:700');
+  if(asama==='bitti'){
+   if(bitti)return;bitti=true;clean();
+   const tepe=Math.max(...Object.values(pts)),ilk=ids.filter(u=>pts[u]===tepe),kazandim=ilk.length===1&&ilk[0]===ben;
+   st.g++;if(kazandim){st.w++;coins+=ROOMS[oda.r][1]}save();
+   return yg(E('h1',kazandim?'🏆 Kazandın! +'+ROOMS[oda.r][1]+' jeton':ilk.length===1?oda.p[ilk[0]]+' kazandı':'Berabere'),tablo(),E('button','Yeni yarışma',BTN,()=>yMenu()),exit());
+  }
+  const q=oda.qs[i],benim=cevap(ben,i),kalan=Math.max(0,Math.ceil((i*boy+SURE_Y-t)/1000)),key=[i,asama,kalan,benim,asama==='sonuc'?hizli:''].join();
+  if(son===key)return;son=key;
+  yg(tablo(),E('p',asama==='soru'?`Tur ${i+1} • ⏱ ${kalan}`:(hizli?oda.p[hizli]+' en hızlı doğru yanıtı verdi.':'Doğru yanıt veren olmadı.'),'color:#ffd76a'),E('h2',q.q),
+   ...q.o.map((o,n)=>E('button',o,BTN+((asama==='sonuc'||benim>0)&&n===q.a?';background:#157a3a':''),async()=>{
+     const gecen=f.now()-oda.start-i*boy;
+     if(asama!=='soru'||cevap(ben,i)!==undefined||gecen<0||gecen>=SURE_Y)return;
+     try{await f.set(`rooms/${kod}/ans/${ben}/${i}`,n===q.a?Math.min(200,Math.max(1,Math.ceil(gecen/100))):0)}catch(e){fail(e)}})),
+   benim!==undefined&&asama==='soru'?E('p',benim>0?'Doğru! Diğerleri bekleniyor…':'Yanlış. 1 puan gider.'):E('p',''),exit());
+ },200);
+}
+const cizYaris=draw;
+draw=function(){cizYaris();
+ if(tab!=='odalar'||!me||me==='misafir')return;
+ const v=document.getElementById('view');
+ v.firstElementChild.after(E('button','👥 Gerçek oyuncularla oyna',BTN,()=>yMenu()))};
 })();
