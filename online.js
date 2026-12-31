@@ -112,7 +112,7 @@ setInterval(()=>fab.style.display=me&&me!=='misafir'&&tab==='ana'&&!document.que
 /* gerçek arkadaşlar ve sohbet */
 let pane,subs=[];
 const drop=()=>{subs.forEach(s=>s&&s());subs=[]};
-const shut=()=>{drop();sonBirak();pane&&pane.remove();pane=null};
+const shut=()=>{drop();sonBirak();talkKapat();pane&&pane.remove();pane=null};
 const icinde=()=>(tab==='sohbet'||tab==='arkadas')&&me&&me!=='misafir';
 function page(title,...kids){if(!pane)return;
  pane.replaceChildren(E('h2',title,'text-align:center'),...kids)}
@@ -126,24 +126,28 @@ const DM_CSS=`.dm{font:15px/1.4 system-ui,Roboto,sans-serif;color:#f3f4fb;text-a
 .dm .av{width:52px;height:52px;border-radius:50%;flex:none;display:grid;place-items:center;font:800 21px system-ui;color:#fff}
 .dm .satir{display:flex;align-items:center;gap:12px;width:100%;padding:9px 0;background:none;text-align:left}
 .dm .satir div{min-width:0;flex:1}.dm .satir b,.dm .satir small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.dm .satir small{color:#99a0c4;font-weight:500}
-.dm.talk{position:fixed;inset:0;z-index:1450;display:flex;flex-direction:column;background:#0a0e24}
+.dm.talk{position:absolute;inset:0;display:flex;flex-direction:column;background:#0a0e24}
 .dm header{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;border-bottom:1px solid #222a52}
 .dm header .av{width:38px;height:38px;font-size:16px}.dm header b{flex:1;font-size:17px}.dm header button{background:none;font-size:24px;padding:2px 10px}
 .dm .akis{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:3px}
 .dm .gun{align-self:center;color:#8a91b8;font-size:12px;margin:12px 0 6px}
-.dm .m{max-width:78%;padding:9px 13px;border-radius:19px;overflow-wrap:anywhere;background:#1d2448;align-self:flex-start}
-.dm .m.ben{align-self:flex-end;background:#ffd76a;color:#201500}.dm .m time{font-size:10px;opacity:.6;margin-left:8px;white-space:nowrap}
+.dm .m{max-width:78%;width:fit-content;flex:none;padding:8px 12px 6px;border-radius:18px 18px 18px 5px;overflow-wrap:anywhere;white-space:pre-wrap;background:#1d2448;align-self:flex-start;font-size:16px}
+.dm .m.ben{align-self:flex-end;border-radius:18px 18px 5px 18px;background:#ffd76a;color:#201500}.dm .m time{display:block;text-align:right;font-size:10px;opacity:.6;line-height:1.2;margin-top:2px}
 .dm footer{display:flex;gap:8px;align-items:center;padding:8px 10px calc(10px + env(safe-area-inset-bottom,0px))}
 .dm footer button{width:46px;height:46px;flex:none;border-radius:50%;background:#ffd76a;color:#201500;font-size:20px;padding:0}
 .dm .uyari{color:#ff9a9a;text-align:center;margin:4px}`;
 const avatar=n=>E('span',n[0].toLocaleUpperCase('tr'),'background:hsl('+[...n].reduce((a,c)=>a+c.charCodeAt(0)*37,0)%360+' 55% 42%)');
 const sinif=(e,c)=>{e.className=c;return e};
 const saat=ms=>new Date(ms).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
-function dm(c,...k){const d=sinif(E('div'),'dm '+c);d.append(E('style',DM_CSS),...k);return d}
+let talk=null;
+const talkKapat=()=>{talk&&talk.remove();talk=null};
+function dm(c,...k){const host=E('div'),kok=host.attachShadow({mode:'open'}),d=sinif(E('div'),'dm '+c);
+ host.style.cssText=c==='talk'?'all:initial!important;position:fixed!important;inset:0!important;z-index:2000!important;display:block!important':'all:initial!important;display:block!important;width:100%!important';
+ d.append(...k);kok.append(E('style',DM_CSS),d);return host}
 let son_=[];
 const sonBirak=()=>{son_.forEach(s=>s&&s());son_=[]};
 async function social(){
- drop();page('💬 Mesajlar',E('p','Bağlanıyor…'));
+ talkKapat();drop();page('💬 Mesajlar',E('p','Bağlanıyor…'));
  const benim=pane,f=await fb(),id=f.uid();
  if(!pane||pane!==benim)return;
  if(!id)return page('💬 Mesajlar',E('p','Önce hesabınla giriş yap.'));
@@ -169,7 +173,7 @@ async function social(){
    return b}):[E('p','Henüz arkadaşın yok.')]))}));
 }
 function chat(f,o,n){
- drop();sonBirak();const id=f.uid(),pair=[id,o].sort().join('_'),akis=sinif(E('div'),'akis'),inp=E('input'),uyari=sinif(E('div'),'uyari'),bas=E('header'),alt=E('footer');
+ talkKapat();drop();sonBirak();const id=f.uid(),pair=[id,o].sort().join('_'),akis=sinif(E('div'),'akis'),inp=E('input'),uyari=sinif(E('div'),'uyari'),bas=E('header'),alt=E('footer');
  inp.placeholder='Mesaj yaz…';inp.maxLength=300;
  const send=async()=>{const t=inp.value.trim();if(!t)return;inp.value='';inp.focus();
   try{await f.set(`chats/${pair}/${Math.floor(f.now())}-${Math.floor(Math.random()*1e6)}`,{from:id,to:o,text:t});uyari.textContent=''}
@@ -182,7 +186,7 @@ function chat(f,o,n){
  const geri=E('button','‹','',()=>social().catch(bad));geri.setAttribute('aria-label','Geri');
  const yolla=E('button','➤','',send);yolla.setAttribute('aria-label','Gönder');
  bas.append(geri,sinif(avatar(n),'av'),E('b',n),cikar);alt.append(inp,yolla);
- pane.replaceChildren(dm('talk',bas,akis,uyari,alt));
+ talk=dm('talk',bas,akis,uyari,alt);document.body.append(talk);
  subs.push(f.on('chats/'+pair,r=>{let gun='';const out=[];
   for(const k of Object.keys(r||{}).sort().slice(-60)){const m=r[k],ms=+k.split('-')[0],g=new Date(ms).toLocaleDateString('tr-TR',{day:'numeric',month:'long'});
    if(g!==gun){gun=g;out.push(sinif(E('div',g),'gun'))}
