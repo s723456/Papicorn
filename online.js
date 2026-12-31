@@ -284,7 +284,7 @@ async function vKur(f){
  const k=E('div');k.className='kod';k.append(...[...kod].map(c=>E('b',c)));
  const bk=E('p','Rakip bekleniyor…');bk.className='bekle';
  vEkran(E('p','Arkadaşına bu kodu gönder:'),k,bk);
- vBekle(f,kod);
+ vBekle(f,kod,bk);
 }
 async function vKatil(f,kod,msg){
  if(!/^\d{5}$/.test(kod))return msg.textContent='5 haneli kodu yaz.';
@@ -296,10 +296,20 @@ async function vKatil(f,kod,msg){
  await f.set(`rooms/${kod}/start`,f.now()+4000);
  vBekle(f,kod);
 }
-function vBekle(f,kod){
- clean();let oda;
+function vBekle(f,kod,sayac){
+ clean();let oda;const son=Date.now()+30000;
  stops.push(f.on('rooms/'+kod,r=>{oda=r}));
- timer=setInterval(()=>{
+ timer=setInterval(async()=>{
+  /* kurucu 30 saniye bekler; rakip yoksa bilgisayarla başlar */
+  if(sayac&&!(oda&&oda.guest)){
+   const sn=Math.max(0,Math.ceil((son-Date.now())/1000));
+   sayac.textContent=`Rakip bekleniyor… ${sn} sn sonra bilgisayar başlar`;
+   if(sn>0)return;
+   clean();
+   try{await f.set(`rooms/${kod}/guest`,f.uid())}catch(e){return vBekle(f,kod)}
+   if(!box)return;
+   close();return vsBegin('Bilgisayar');
+  }
   if(!oda||!oda.start)return;
   const kalan=Math.ceil((oda.start-f.now())/1000);
   if(kalan>0)return goster(E('h1',String(kalan),'font-size:72px;color:#fff;-webkit-text-fill-color:#fff'),E('p','Hazır ol!'));
@@ -327,7 +337,13 @@ vdTap=function(P,q,from){const once=q.out;tikEski(P,q,from);
 draw();
 /* Yarışma odaları: 2–5 gerçek oyuncu, oda koduyla */
 const SURE_Y=20000,ARA=4000,TUR=15,YUZ=['😎','🦊','🐼','🦁','🐸'];
-const yg=(...k)=>{screen(...k);const h=box&&box.querySelector('h2');if(h)h.textContent='🚀 Gerçek oyuncularla yarış'};
+const yg=(...k)=>{screen(...k);
+ const boya=(e,c)=>c.split(';').forEach(x=>{const[n,...v]=x.split(':');if(n)e.style.setProperty(n,v.join(':'),'important')});
+ boya(box,'background:linear-gradient(160deg,#ded0ff,#f6f2ff 45%,#ffe3d6);color:#27214d');
+ const h=box.querySelector('h2');if(h)h.textContent='🚀 Arkadaşlarla yarış';
+ box.querySelectorAll('h1,h2,h3,p').forEach(e=>boya(e,'color:#27214d;-webkit-text-fill-color:#27214d'));
+ box.querySelectorAll('button,input').forEach(e=>{const dogru=e.style.background.includes('21, 122, 58');
+  boya(e,'border:0;border-radius:20px;text-align:center;box-shadow:0 8px 22px #5b3fc426;'+(dogru?'background:#168a55;color:#fff':e.textContent==='Başlat'||e.textContent==='Odaya katıl'?'background:linear-gradient(90deg,#6c4bff,#a15cff);color:#fff':'background:#fff;color:#27214d'))})};
 function deste(r){
  const L=Q.filter(q=>level(q)===r+1||(r===4&&level(q)===6)),b=L.filter(q=>!q.m);
  return mix([...b,...mix(L.filter(q=>q.m)).slice(0,Math.ceil(b.length*.4))]).slice(0,TUR).map(q=>{const o=mix(q.slice(1));return{q:q[0],o,a:o.indexOf(q[1])}})}
@@ -336,8 +352,7 @@ async function yMenu(){
   if(!f.uid())return yg(E('p','Önce hesabınla giriş yap.'),exit());
   const inp=E('input','',BTN+';text-align:center');inp.placeholder='Oda kodu';inp.inputMode='numeric';inp.maxLength=5;
   const msg=E('p','','color:#ff9a9a');
-  yg(E('p','Arkadaşının koduyla katıl:'),inp,E('button','Odaya katıl',BTN,()=>yKatil(f,inp.value.trim(),msg).catch(fail)),msg,
-   E('p','Ya da yeni oda kur:'),...ROOMS.map((o,r)=>E('button',o[0]+' · ödül '+o[1]+' jeton',BTN,()=>yKur(f,r).catch(fail))),exit());
+  yg(E('p','Arkadaşının gönderdiği 5 haneli kodu yaz:'),inp,E('button','Odaya katıl',BTN,()=>yKatil(f,inp.value.trim(),msg).catch(fail)),msg,exit());
  }catch(e){fail(e)}}
 async function yKur(f,r){
  yg(E('p','Oda kuruluyor…'));
@@ -403,11 +418,20 @@ function yBekle(f,kod){
    benim!==undefined&&asama==='soru'?E('p',benim>0?'Doğru! Diğerleri bekleniyor…':'Yanlış. 1 puan gider.'):E('p',''),exit());
  },200);
 }
+const arkadasOdasi=async r=>{try{clean();yg(E('p','Bağlanıyor…'),exit());const f=await fb();if(!box)return;
+ if(!f.uid())return yg(E('p','Önce hesabınla giriş yap.'),exit());await yKur(f,r)}catch(e){fail(e)}};
+function kartlaraEkle(){
+ document.querySelectorAll('#view .card.room').forEach(c=>{
+  if(c.querySelector('.ark'))return;
+  const r=ROOMS.findIndex(o=>c.querySelector('h2').textContent===o[0]+' Oda');if(r<0)return;
+  const b=btn('👥 Arkadaşlarla oyna',()=>arkadasOdasi(r),'w ark');c.append(b)})}
 const cizYaris=draw;
 draw=function(){cizYaris();
  if(tab!=='odalar'||!me||me==='misafir')return;
  const v=document.getElementById('view');
- v.firstElementChild.after(E('button','👥 Gerçek oyuncularla oyna',BTN,()=>yMenu()))};
+ v.firstElementChild.after(btn('🔑 Oda koduyla katıl',()=>yMenu(),'w'));
+ v.querySelector('input').addEventListener('input',kartlaraEkle);
+ kartlaraEkle()};
 /* Papi Akış: eski görünüm ve düzen, gerçek veriler (video yok) */
 let F=null,benimUid=null,abone=[],gonderiler={},hikayeler={},istekler={},kisiler={},kisiBilgi={},dogru={},fotoSecili='',altyazi='',yorum={},durum='',mesgul=false,arama='';
 const sirali=o=>Object.keys(o||{}).sort().reverse().map(id=>({id,...o[id]}));
@@ -703,5 +727,47 @@ const cizLig=draw;
 draw=function(){cizLig();
  if(tab!=='ana'||!me||me==='misafir')return;
  document.getElementById('view').append(E('button','🏆 Sıralama tablosu',BTN,()=>lig(0)))};
+/* bilgisayara karşı yarışta önce oda: oyuncular otursun, geri sayım, sonra oyun */
+const basEski=start;
+let odaHost=null;
+start=function(r){
+ if(odaHost)return;
+ const host=odaHost=E('div'),kok=host.attachShadow({mode:'open'});
+ host.style.cssText='all:initial!important;position:fixed!important;inset:0!important;z-index:2000!important;display:block!important';
+ const stil=E('style',`.s{position:fixed;inset:0;overflow:auto;padding:28px 20px;background:linear-gradient(160deg,#ded0ff,#f6f2ff 45%,#ffe3d6);color:#27214d;font:16px system-ui,Roboto,sans-serif;text-align:center}
+h1{font-size:24px;margin:0 0 4px}p{margin:6px 0 18px;color:#6b668f}
+.k{display:flex;align-items:center;gap:12px;max-width:420px;margin:10px auto;padding:13px 16px;border-radius:20px;background:#fff;box-shadow:0 8px 22px #5b3fc426;text-align:left;font-weight:700}
+.k i{font-style:normal;font-size:28px}.k small{margin-left:auto;color:#168a55}.bos{opacity:.45}
+.say{font:900 44px system-ui;color:#6c4bff;min-height:56px;margin:14px 0}
+button{border:0;border-radius:20px;background:#fff;color:#27214d;font:700 16px system-ui;padding:14px 34px;box-shadow:0 8px 22px #5b3fc426}`);
+ const say=E('div','…'),iptal=E('button','Vazgeç');say.className='say';
+ const koltuk=NAMES.map(()=>{const k=E('div'),i=E('i','🪑'),ad=E('b','Bekleniyor…'),durum=E('small');k.className='k bos';k.append(i,ad,durum);return{k,i,ad,durum}});
+ const ekran=E('div'),p=E('p','Ödül '+ROOMS[r][1]+' jeton · Rakipler bilgisayar');ekran.className='s';
+ ekran.append(E('h1',ROOMS[r][0]+' Oda'),p,...koltuk.map(x=>x.k),say,iptal);kok.append(stil,ekran);document.body.append(host);
+ const zaman=[];
+ const bitir=()=>{zaman.forEach(clearTimeout);host.remove();odaHost=null};
+ iptal.onclick=bitir;
+ const otur=n=>{const x=koltuk[n];x.k.className='k';x.i.textContent=['😎','🦊','🐼','🦁','🐸'][n];x.ad.textContent=n?NAMES[n]+' (bilgisayar)':st.n;x.durum.textContent='Hazır'};
+ NAMES.forEach((_,n)=>zaman.push(setTimeout(()=>otur(n),n*600)));
+ ['3','2','1'].forEach((t,n)=>zaman.push(setTimeout(()=>say.textContent=t,3000+n*800)));
+ zaman.push(setTimeout(()=>{bitir();basEski(r)},5400))};
+/* ana sayfadaki yarış düğmesi önce Odalar sayfasını açar */
+const cizAna=draw;
+draw=function(){cizAna();
+ if(tab!=='ana')return;
+ document.querySelectorAll('#view button').forEach(b=>{if(b.textContent.includes('Bilgini Yarıştır'))b.onclick=()=>go('odalar')})};
+/* telefonun geri tuşu: uygulamadan çıkmak yerine bir önceki ekrana dön */
+const evde=()=>!odaHost&&!talk&&!box&&!perdeEl&&!document.getElementById('okeykat')&&(tab==='ana'||tab==='giris');
+const nobet=()=>{if(!evde()&&!(history.state&&history.state.papi))history.pushState({papi:1},'')};
+document.addEventListener('click',()=>setTimeout(nobet,50),true);
+addEventListener('popstate',()=>{
+ const okey=document.getElementById('okeykat');
+ if(odaHost)odaHost.shadowRoot.querySelector('button').click();
+ else if(okey){oTemizle();okey.remove()}
+ else if(perdeEl)oTemizle();
+ else if(box){bitir();close()}
+ else if(talk)social().catch(bad);
+ else if(tab!=='ana'&&tab!=='giris')go(tab==='oyun'?'odalar':'ana');
+ setTimeout(nobet,0)});
 draw();
 })();
