@@ -187,7 +187,7 @@ function chat(f,o,n){
  const geri=E('button','‹','',()=>social().catch(bad));geri.setAttribute('aria-label','Geri');
  const yolla=E('button','➤','',send);yolla.setAttribute('aria-label','Gönder');
  bas.append(geri,sinif(avatar(n),'av'),E('b',n),cikar);alt.append(inp,yolla);
- talk=dm('talk',bas,akis,uyari,alt);document.body.append(talk);
+ talk=dm('talk',bas,akis,uyari,alt);talk.dataset.kim=o;document.body.append(talk);
  subs.push(f.on('chats/'+pair,r=>{let gun='';const out=[];
   for(const k of Object.keys(r||{}).sort().slice(-60)){const m=r[k],ms=+k.split('-')[0],g=new Date(ms).toLocaleDateString('tr-TR',{day:'numeric',month:'long'});
    if(g!==gun){gun=g;out.push(sinif(E('div',g),'gun'))}
@@ -820,7 +820,7 @@ draw();
 /* bildirimler: uygulama açıkken ya da arka planda */
 const bVar='Notification' in window&&'serviceWorker' in navigator;
 const bildir=(baslikMetni,body,tag)=>{if(!bVar||Notification.permission!=='granted')return;
- navigator.serviceWorker.ready.then(r=>r.showNotification(baslikMetni,{body,tag,renotify:true,icon:'icon-192.png',vibrate:[150,80,150]})).catch(console.error)};
+ navigator.serviceWorker.ready.then(r=>r.showNotification(baslikMetni,{body,tag,renotify:true,icon:'icon-192.png',badge:'badge.png',vibrate:[150,80,150]})).catch(console.error)};
 let bKim=null,bAna=[],bSohbet=[];
 const bBirak=()=>{bAna.concat(bSohbet).forEach(s=>s&&s());bAna=[];bSohbet=[];bKim=null};
 async function bDinle(){
@@ -836,7 +836,7 @@ async function bDinle(){
   bAna.push(f.on('friends/'+id,r=>{bSohbet.forEach(s=>s&&s());
    bSohbet=Object.entries(r||{}).filter(x=>x[1]).map(([o,n])=>{let son;
     return f.son('chats/'+[id,o].sort().join('_'),1,v=>{const[anahtar,m]=Object.entries(v||{})[0]||[''];
-     if(son!==undefined&&anahtar>son&&m&&m.from!==id&&(document.hidden||!talk))bildir(n,m.text,'mesaj-'+o);
+     if(son!==undefined&&anahtar>son&&m&&m.from!==id&&(document.hidden||!talk||talk.dataset.kim!==o))bildir(n,m.text,'mesaj-'+o);
      son=anahtar},console.error)})}));
  }catch(e){bKim=null;console.error(e)}}
 const zil=E('button','🔔 Bildirimleri aç','position:fixed;right:12px;bottom:145px;z-index:1400;padding:12px 16px;border:0;border-radius:30px;background:#5aa9ff;color:#06102b;font:800 15px system-ui;display:none',async()=>{await Notification.requestPermission();bDinle();bildir('Papicorn','Bildirimler açıldı.','deneme')});
