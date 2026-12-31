@@ -100,6 +100,10 @@ async function sync(){
  busy=false}
 let ok=null;
 setInterval(()=>{if(!me)ok=null;sync()},3000);
+/* misafir ya da yalnızca bu telefonda duran eski oturumlar giriş ekranına döner */
+const cik=()=>{logout();draw()};
+if(me==='misafir')cik();
+else if(me&&navigator.onLine){const k=me;fb().then(f=>{if(me===k&&f.email()!==mail(k))cik()}).catch(()=>{})}
 const fab=E('button','⚔️ Düello','position:fixed;right:12px;bottom:90px;z-index:1400;padding:12px 16px;border:0;border-radius:30px;background:#ffd76a;color:#111;font:800 15px system-ui;display:none',()=>menu().catch(fail));
 document.body.append(fab);
 setInterval(()=>fab.style.display=me&&me!=='misafir'?'block':'none',500);

@@ -344,7 +344,7 @@ const store=()=>{try{localStorage.papiUsers=JSON.stringify(users);me?localStorag
 function keep(){if(!me||!users[me])return;Object.assign(users[me],{coins,st});store()}
 function stat(){keep()}
 /* Girişi yeniden açmak için true yapın. */
-const GIRIS_ISTE=false;
+const GIRIS_ISTE=true;
 function guest(){if(!users.misafir)users.misafir={name:'Misafir',created:Date.now(),coins:0,st:{g:0,w:0}};open_('misafir')}
 function open_(k){me=k;const u=users[k];coins=u.coins||0;st=Object.assign({g:0,w:0},u.st,{n:u.name});keep()}
 const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
@@ -623,9 +623,8 @@ function draw(){queueMicrotask(scene);if(document.body.classList)document.body.c
   [n,p,p2].forEach(i=>i.onkeydown=e=>{if(e.key==='Enter')enter()});
   add(logo(),el('h1','Papicorn','mid'),el('p',reg?'Yeni hesap oluştur':'Hesabına giriş yap','mid mut'),n,p);if(reg)add(p2);
   add(msg,ib('play',reg?'Hesap Oluştur':'Giriş Yap',enter,'go w'),
-   btn('🇬 Google ile giriş yap',()=>{msg.textContent='Google ile giriş yakında eklenecek.'},'w mid'),
    btn(reg?'Zaten hesabım var':'Yeni kullanıcı oluştur',()=>{mode=reg?'login':'register';authMsg='';draw()},'w mid'),
-   el('p','Deneme sürümü: hesabın yalnızca bu cihazda saklanır. Başka yerde kullandığın bir şifreyi yazma.','mut mid'));return}
+   el('p','Deneme sürümü. Başka yerde kullandığın bir şifreyi yazma; şifre sıfırlama yoktur.','mut mid'));return}
  NAMES[0]=st.n;
  if(tab==='vida'&&V)return vida(v);
  if(tab==='bulmaca')return cross(v);
