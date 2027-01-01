@@ -1006,6 +1006,36 @@ html body #mid>.w-d1,html body #mid>.w-d2{top:48px!important}
 
 `;
 const js=()=>{const s=document.getElementById('sutun');let mo;
+window.diz=null;window.uzan=null;
+/* İşle: seçili taşı, seçim yoksa işlenebilen tüm taşları işler */
+const isle=(ts,hedef)=>{let n=0;for(const t of ts)if((hedef?[hedef]:G.melds).some(x=>push(0,t,x)))n++;if(n){G.sel=null;clack()}return n};
+$('bi').onclick=()=>{if(G.over)return;const sec=G.slot[G.sel];
+ if(G.turn)G.msg='Sıra sende değil.';else if(!G.drawn)G.msg='Önce taş çek.';else if(!G.open[0])G.msg='İşlemek için önce el açmalısın.';
+ else if(!isle(sec?[sec]:[...G.hand[0]]))G.msg=sec?'Bu taş işlenemiyor.':'İşlenecek taş yok.';else G.msg='Taş işlendi.';draw()};
+/* masadaki pere sürükleyip bırakma ve yandan alınan taşı geri sürükleme */
+let tut=null;addEventListener('pointerdown',e=>{const q=e.target.closest('.s');tut=q&&G.slot[+q.dataset.i]?{t:G.slot[+q.dataset.i],x:e.clientX,y:e.clientY}:null},true);
+addEventListener('pointerup',e=>{const d=tut;tut=null;if(!d||Math.hypot(e.clientX-d.x,e.clientY-d.y)<8||G.turn||!G.drawn||G.over)return;
+ const o=document.elementFromPoint(e.clientX,e.clientY);if(!o)return;
+ if(o.closest('.w-d3')){if(d.t===G.took)$('bg').click();return}
+ const per=o.closest('#sutun .pl>span');if(!o.closest('#sutun'))return;
+ let hedef;if(per){const k=[...per.children].length,ilk=per.textContent;hedef=G.melds.find(x=>x.m.length===k&&x.m.map(q=>tile(q).textContent).join('')===ilk&&x.m.every((q,i)=>tile(q).className===per.children[i].className))}
+ if(isle([d.t],hedef))draw();else{G.msg=G.open[0]?'Bu taş işlenemiyor.':'İşlemek için önce el açmalısın.';draw()}},true);
+
+/* takılı kalan taş: ikinci parmak yok sayılır, sahipsiz kopyalar silinir */
+const sil=()=>document.querySelectorAll('body>.t').forEach(x=>x.remove());
+addEventListener('pointerdown',e=>{if(!e.isPrimary)return e.stopImmediatePropagation();sil()},true);
+addEventListener('pointerup',e=>{if(!e.isPrimary)e.stopImmediatePropagation()},true);
+addEventListener('pointerup',()=>document.querySelectorAll('body>.ghost').forEach(x=>x.remove()));
+addEventListener('pointercancel',sil);document.addEventListener('visibilitychange',sil);
+new MutationObserver(l=>l.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1&&n.classList.contains('t')&&!n.classList.contains('ghost'))setTimeout(()=>n.remove(),700)}))).observe(document.body,{childList:true});
+/* taş sesi: kısa vuruş + kemik ve ahşap tınısı */
+let ses;clack=()=>{try{ses=ses||new AudioContext();ses.resume();const t=ses.currentTime,k=.96+Math.random()*.08,out=ses.createDynamicsCompressor();out.connect(ses.destination);
+ const n=ses.sampleRate*.025|0,buf=ses.createBuffer(1,n,ses.sampleRate),d=buf.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(n*.12));
+ const src=ses.createBufferSource(),f=ses.createBiquadFilter(),g=ses.createGain();src.buffer=buf;f.type='highpass';f.frequency.value=1800;g.gain.value=.35;src.connect(f).connect(g).connect(out);src.start(t);
+ for(const[hz,v,sn]of[[2150,.22,.035],[1180,.3,.055],[520,.35,.08],[190,.4,.09]]){const o=ses.createOscillator(),h=ses.createGain();o.frequency.value=hz*k;h.gain.setValueAtTime(0,t);h.gain.linearRampToValueAtTime(v,t+.002);h.gain.exponentialRampToValueAtTime(.001,t+sn);o.connect(h).connect(out);o.start(t);o.stop(t+sn+.01)}}catch(e){console.error(e)}};
+/* çekilen taş tek kez görünür: uçan kopya yerine ıstakadaki taş belirir */
+const ucur=fly;fly=(x,a,b)=>{if(b!=='rack')return ucur(x,a,b);clack();requestAnimationFrame(()=>{const e=$('rack').children[G.slot.indexOf(x)],tas=e&&e.querySelector('.t');tas&&tas.animate([{transform:'translateY(-14px) scale(1.12)'},{transform:'none'}],{duration:220,easing:'ease-out'})})};
+
 try{const m=document.createElement('div');m.id='masabilgi';for(const x of[KATLA?'Katlamalı':'Katlamasız',UCRET.toLocaleString('tr')+' jetonluk masa']){const b=document.createElement('b');b.textContent=x;m.append(b)}document.getElementById('stage').append(m)}catch(e){console.error(e)}
 /* seri açanlar solda, çift açanlar sağda iki ayrı sütunda; taşlar sığana kadar küçülür */
 const diz2=()=>{mo.disconnect();
@@ -1016,4 +1046,4 @@ const diz2=()=>{mo.disconnect();
  for(let w=22;w>=8;w--){s.style.setProperty('--w',w+'px');if([sol,...iki].every(c=>[c,...c.children].every(x=>x.scrollHeight<=x.clientHeight+1&&x.scrollWidth<=x.clientWidth+1)))break}
  mo.observe(s,{childList:true})};
 mo=new MutationObserver(()=>{if(![...s.children].some(x=>x.className==='sol'))diz2()});mo.observe(s,{childList:true});addEventListener('resize',()=>{const h=[...s.querySelectorAll('.sol>div,.sag>div')];s.replaceChildren(...h);diz2()});diz2()};
-k.textContent=JSON.stringify(JSON.parse(k.textContent)+'<style>'+css+'</style><script>('+js+')()<\/script>').replace(/</g,'\\u003c')},0);
+k.textContent=JSON.stringify(JSON.parse(k.textContent).replace("contains('bekle'))return;","contains('bekle')||!cvs.clientWidth)return;").replace('duration:450,','duration:240,').replace('setTimeout(clack,450)','setTimeout(clack,240)').replace('},900)}','},550)}')+'<style>'+css+'</style><script>('+js+')()<\/script>').replace(/</g,'\\u003c')},0);
