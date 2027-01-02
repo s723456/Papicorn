@@ -144,12 +144,12 @@ html body #view .pv .m3 button.m3-t{background-color:transparent}
 document.head.appendChild(document.createElement('style')).textContent='html body #view .pv .m3{overflow:hidden}';
 
 /* Özgün fon müziği: WebAudio ile üretilir, yalnızca oyun ekranında çalar */
-{const EZGI=[72,76,79,76,81,79,76,0,74,77,81,77,83,81,79,0,76,79,84,79,81,77,74,0,72,74,76,79,74,71,72,0],BAS=[48,53,45,43],ADIM=.2;
+{const EZGI=[72,76,79,76,81,79,76,0,74,77,81,77,83,81,79,0,76,79,84,79,81,77,74,0,72,74,76,79,74,71,72,0],BAS=[48,53,45,43],ADIM=.3;
 let ac,i=0,sira=0,acik=true;try{acik=localStorage.getItem('sc-muzik')!=='0'}catch(e){}
 const nota=(m,t,sure,tip,ses)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=tip;o.frequency.value=440*2**((m-69)/12);g.gain.setValueAtTime(ses,t);g.gain.exponentialRampToValueAtTime(.001,t+sure);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+sure)};
-setInterval(()=>{if(!ac)return;if(!acik||document.hidden||!document.querySelector('.pv')){sira=0;return}
+clearInterval(window.scZaman);window.scZaman=setInterval(()=>{if(!ac)return;if(!acik||document.hidden||!document.querySelector('.pv')){sira=0;return}
  if(sira<ac.currentTime)sira=ac.currentTime+.05;
- while(sira<ac.currentTime+.4){const n=EZGI[i%32];if(n)nota(n,sira,.22,'triangle',.07);if(i%2===0)nota(BAS[(i>>3)%4]+(i%4?7:0),sira,.3,'sine',.09);sira+=ADIM;i++}},100);
+ while(sira<ac.currentTime+.4){const n=EZGI[i%32];if(n)nota(n,sira,.33,'triangle',.07);if(i%2===0)nota(BAS[(i>>3)%4]+(i%4?7:0),sira,.45,'sine',.09);sira+=ADIM;i++}},100);
 addEventListener('pointerdown',()=>{try{ac=ac||new AudioContext();ac.resume()}catch(e){console.error(e)}},true);
 window.scMuzik=degistir=>{if(degistir){acik=!acik;try{localStorage.setItem('sc-muzik',acik?'1':'0')}catch(e){}}return acik}}
 {window.scLogo=()=>{const d=document.createElement('div');d.className='logo';for(const u of[0,5,3].map(n=>window.scTAS[n])){const i=document.createElement('i');i.style.backgroundImage=u;d.append(i)}return d}}
