@@ -1293,7 +1293,7 @@ setInterval(()=>{
  const o=[...hg.querySelectorAll('button')].find(b=>b.textContent.includes('101 Okey'));if(!o)return;
  const k=o.cloneNode(true);k.id='adamkart';
  const w=document.createTreeWalker(k,NodeFilter.SHOW_TEXT);let t;while((t=w.nextNode()))t.nodeValue=t.nodeValue.replace('🀄','🪢').replace('101 Okey','Adam Asmaca');
- k.onclick=()=>{adamKapat();const f=document.createElement('iframe');f.id='adamkat';f.src='adam_asmaca.html?v=1';
+ k.onclick=()=>{adamKapat();const f=document.createElement('iframe');f.id='adamkat';f.src='adam_asmaca.html?v=2';
   f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2000;background:#1b1d22';document.body.append(f)};
  hg.append(k)},400);
 /* ana sayfa kutuları: her birine ayrı renk */
