@@ -43,11 +43,11 @@ const macSohbet=(f,kod,rakip,ad,ek={})=>{const ben=f.uid(),yol=ek.yol||`rooms/${
   liste.replaceChildren(...m.map(([,v])=>{const o=v.from===ben;return yap('div','max-width:85%;padding:8px 12px;'+(o?'align-self:flex-end;border-radius:16px 16px 4px 16px;background:'+mor:'align-self:flex-start;border-radius:16px 16px 16px 4px;background:#ffffff1f'),!o&&ek.adlar?(ek.adlar[v.from]||'Oyuncu')+': '+v.text:v.text)}));liste.scrollTop=1e6;
   if(m.length>son&&panel.style.display==='none'&&m[m.length-1][1].from!==ben)ac.textContent='🔴';son=m.length});
  return()=>{dur&&dur();kutu.remove()}};
-/* blok dışındaki 2 kişilik oyun ve 101 Okey de kullanıyor */
-Object.assign(window,{macSohbet,vsBas,vsGec});
 const vsBas=(ad,t)=>{vdStart(0,t);const o=V;o.vs={foe:ad,done:0,ben:0,total:10,tohum:t};vsBolum(o,0);sureBaslat(o);draw();return o};
 const vsGec=(o,bildir)=>{if(o.state!=='play'||o.seker<o.sekerHedef)return;o.vs.ben++;o.bitis+=30000;bildir&&bildir(o.vs.ben);
  if(o.vs.ben>=o.vs.total){o.state='win';coins+=1000;save();o.msg='Kazandın! +1.000 jeton'}else{vsBolum(o,o.vs.ben);o.msg=(o.n+1)+'. bölüm!'}};
+/* blok dışındaki 2 kişilik oyun ve 101 Okey de kullanıyor */
+Object.assign(window,{macSohbet,vsBas,vsGec});
 const bekle=ms=>new Promise(r=>setTimeout(r,ms));
 /* patlayacak taşları genişlet: sıra, sütun ve renk bombası */
 const yay=(g,sil)=>{for(const i of sil){const p=g[i];if(p.s===1)for(let x=0;x<W;x++)sil.add((i/W|0)*W+x);if(p.s===2)for(let y=0;y<H;y++)sil.add(y*W+i%W);
@@ -305,9 +305,9 @@ setInterval(()=>{if(!me)ok=null;sync()},3000);
 const cik=()=>{logout();draw()};
 if(me==='misafir')cik();
 else if(me&&navigator.onLine){const k=me;fb().then(f=>{if(me===k&&f.email()!==mail(k))cik()}).catch(()=>{})}
-const fab=E('button','⚔️ Düello','position:fixed;right:12px;bottom:90px;z-index:1400;padding:12px 16px;border:0;border-radius:30px;background:#ffd76a;color:#111;font:800 15px system-ui;display:none',()=>menu().catch(fail));
+const fab=E('button','🧠 Bilgini Yarıştır','position:fixed;right:12px;bottom:90px;z-index:1400;padding:12px 16px;border:0;border-radius:30px;background:#ffd76a;color:#111;font:800 15px system-ui;display:none',()=>go('odalar'));
 document.body.append(fab);
-/* düello yalnızca giriş yapıldıktan ve açılış ekranı kapandıktan sonra, ana sayfada görünür */
+/* yarışma düğmesi yalnızca giriş yapıldıktan ve açılış ekranı kapandıktan sonra, ana sayfada görünür */
 setInterval(()=>fab.style.display=me&&me!=='misafir'&&tab==='ana'&&!document.querySelector('.splash')&&!document.querySelector('#okeykat:not([style*=none])')?'block':'none',300);
 /* gerçek arkadaşlar ve sohbet */
 let pane,subs=[];
