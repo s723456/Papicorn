@@ -210,6 +210,7 @@ const fb=()=>ready||(ready=window.__FB?Promise.resolve(window.__FB):(async()=>{
  return{email:()=>A.currentUser&&A.currentUser.email,uid:()=>A.currentUser&&A.currentUser.uid,up:(e,p)=>au.createUserWithEmailAndPassword(A,e,p),in:(e,p)=>au.signInWithEmailAndPassword(A,e,p),
   set:(p,v)=>d.set(d.ref(D,p),v),get:async p=>(await d.get(d.ref(D,p))).val(),on:(p,f)=>d.onValue(d.ref(D,p),s=>f(s.val())),son:(p,n,f,h)=>d.onValue(d.query(d.ref(D,p),d.orderByKey(),d.limitToLast(n)),s=>f(s.val()),h),now:()=>Date.now()+off}})().catch(e=>{ready=null;throw e}));
 
+window.adamFb=fb; /* Adam Asmaca penceresi kullanıyor */
 const mail=k=>[...new TextEncoder().encode(k)].map(b=>b.toString(16).padStart(2,'0')).join('')+'@papicorn.app';
 auth=async function(name,pw,pw2){
  const k=name.toLocaleLowerCase('tr');
@@ -1284,3 +1285,20 @@ k.textContent=JSON.stringify(JSON.parse(k.textContent).replace("contains('bekle'
 /* ana sayfa kartlarında oyun adı */
 {const onceki=draw,adla=()=>{if(tab!=='ana')return;document.querySelectorAll('.hg button').forEach(b=>{const y=b.querySelector('span'),i=b.querySelector('b');if(!y||!i)return;const m={'Vida · Tek':['🍬','Sugar · Tek'],'Vida · 2 Kişi':['🍭','Sugar · 2 Kişi']}[y.textContent];if(m){i.textContent=m[0];y.textContent=m[1]}})};
 draw=function(){onceki.apply(this,arguments);adla()};adla()}
+
+/* Adam Asmaca: ana sayfa kartı ve tam ekran pencere */
+window.adamKapat=()=>{const k=document.getElementById('adamkat');if(k)k.remove()};
+setInterval(()=>{
+ const hg=document.querySelector('#view .hg');if(tab!=='ana'||!hg||hg.querySelector('#adamkart'))return;
+ const o=[...hg.querySelectorAll('button')].find(b=>b.textContent.includes('101 Okey'));if(!o)return;
+ const k=o.cloneNode(true);k.id='adamkart';
+ const w=document.createTreeWalker(k,NodeFilter.SHOW_TEXT);let t;while((t=w.nextNode()))t.nodeValue=t.nodeValue.replace('🀄','🪢').replace('101 Okey','Adam Asmaca');
+ k.onclick=()=>{adamKapat();const f=document.createElement('iframe');f.id='adamkat';f.src='adam_asmaca.html?v=1';
+  f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2000;background:#1b1d22';document.body.append(f)};
+ hg.append(k)},400);
+/* ana sayfa kutuları: her birine ayrı renk */
+const KUTU={'Papi Akış':['#14b8a6','#0f766e'],'Bilgini Yarıştır':['#ec4899','#9d174d'],'Para Merdiveni':['#f59e0b','#b45309'],'Çengel':['#22c55e','#166534'],
+ 'Sugar · Tek':['#8b5cf6','#5b21b6'],'Sugar · 2':['#f97316','#c2410c'],'101 Okey':['#ef4444','#991b1b'],'Adam Asmaca':['#475569','#0f172a']};
+setInterval(()=>{if(tab!=='ana')return;document.querySelectorAll('#view .hg button').forEach(b=>{if(b.dataset.renk)return;
+ const ad=Object.keys(KUTU).find(k=>b.textContent.includes(k));if(!ad)return;const[a,c]=KUTU[ad];b.dataset.renk=1;
+ b.style.setProperty('background',`linear-gradient(160deg,${a},${c})`,'important')})},300);
